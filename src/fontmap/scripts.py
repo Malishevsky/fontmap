@@ -113,8 +113,9 @@ def _goes_western(ch: str, current: str | None, weak_western: frozenset[str]) ->
             and (WEAK_SPACES or not ch.isspace()))
 
 
-def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = frozenset()) -> list[Run]:
-    """Делит текст на куски по письменностям.
+@lru_cache(maxsize=32768)
+def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = frozenset()) -> tuple[Run, ...]:
+    """Делит текст на куски по письменностям (результат кэшируется: вёрстка спрашивает одно и то же часто).
 
     Нейтральные знаки (пробелы, цифры, пунктуация) приклеиваются к предыдущему куску, а в начале
     текста — к следующему, как это делает LibreOffice. Вариант иероглифов берётся из языка, а без
@@ -125,7 +126,7 @@ def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = froz
     Список меряет сборщик, он лежит в pack.json.
     """
     if not text:
-        return []
+        return ()
     has_kana = any(_icu_script(c) in ("Hira", "Kana") for c in text)
     has_hangul = any(_icu_script(c) == "Hang" for c in text)
     cjk = _cjk_variant(lang, has_kana, has_hangul)
@@ -150,7 +151,7 @@ def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = froz
         out.append(Run(current, start, i))
         current, start = ws, i
     out.append(Run(current or default or "Latn", start, len(text)))
-    return out
+    return tuple(out)
 
 
 def scripts_of(text: str, lang: str | None = None) -> list[str]:

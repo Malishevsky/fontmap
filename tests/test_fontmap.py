@@ -120,3 +120,41 @@ def test_italic_keeps_reserve_at_line_end(fm):
     lines_it = fm.layout(text, italic, 12, width, lang="en")
     assert all(line.width <= width - 12 * 1.0 / 12 for line in lines_it.lines)
     assert fm.measurer(upright, 12, "en").italic_reserve("word") == 0
+
+
+def test_spans_of_one_style_match_plain_text(fm):
+    from fontmap import Span
+    fonts = fm.resolve("Arial", lang="ru")
+    text = "Никогда не запускайте насос всухую и без жидкости во всасывающей линии."
+    spans = [Span(text[:20], fonts, 10), Span(text[20:], fonts, 10)]
+    assert abs(fm.measure(spans, lang="ru") - fm.measure(text, fonts, 10, lang="ru")) < 0.05
+    assert fm.layout(spans, width=150, lang="ru").count == fm.layout(text, fonts, 10, 150, lang="ru").count
+
+
+def test_fit_spans_condenses_each_style_to_its_own_narrow_face(fm):
+    from fontmap import Span
+    reg, bold, italic = (fm.resolve(n, lang="ru") for n in ("Arial", "Arial-BoldMT", "Arial-ItalicMT"))
+    spans = [Span("Внимание: ", bold, 10), Span("никогда не запускайте ", reg, 10), Span("насос", italic, 10),
+             Span(" всухую и без жидкости во всасывающей линии.", reg, 10)]
+    fit = fm.fit(spans, width=200, max_lines=2, lang="ru")
+    assert fit.fits and "condensed" in fit.steps
+    faces = [sp.fonts.western for sp in fit.spans]
+    assert [f.bold for f in faces] == [True, False, False, False]
+    assert [f.italic for f in faces] == [False, False, True, False]
+    assert all("Narrow" in f.family for f in faces)
+    assert [sp.text for sp in fit.spans] == [sp.text for sp in spans]
+
+
+def test_fit_group_uses_one_setting_for_all(fm):
+    fonts = fm.resolve("Arial-BoldMT", lang="ru")
+    heads = [("Номинальная производительность, м³/ч", 90, None, 2), ("Напор, м", 60, None, 2),
+             ("Частота вращения, об/мин", 70, None, 2), ("Масса", 50, None, 2)]
+    alone = [fm.fit(t, fonts, 9, w, lang="ru", max_lines=n) for t, w, _, n in heads]
+    group = fm.fit_group(heads, fonts, 9, lang="ru")
+    assert group.fits and not group.failed
+    assert any(f.steps for f in alone) and not all(f.steps for f in alone)  # блоки сами по себе — по-разному
+    assert len({(str(f.fonts.western), f.size, f.tracking) for f in group.items}) == 1  # в группе — одинаково
+    hopeless = fm.fit_group([*heads, ("Заголовок, который не влезет никак и ни при каких условиях", 30, None, 1)],
+                            fonts, 9, lang="ru")
+    assert hopeless.failed == [4] and not hopeless.fits
+    assert (hopeless.fonts, hopeless.size, hopeless.tracking) == (group.fonts, group.size, group.tracking)

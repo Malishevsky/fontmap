@@ -7,8 +7,8 @@
 """
 
 from .api import FontMap, FontsMismatch
-from .fit import FitPolicy
-from .model import Face, Fit, FontSet, Layout, Line, Match, WsStats
+from .fit import FitPolicy, GroupFit, GroupItem
+from .model import Face, Fit, FontSet, Layout, Line, Match, Span, WsStats
 from .profile import Profile, parse_name
 from .scripts import runs, scripts_of, slot_of, ws_of_language
 
@@ -21,10 +21,13 @@ __all__ = [
            "FontMap",
            "FontSet",
            "FontsMismatch",
+           "GroupFit",
+           "GroupItem",
            "Layout",
            "Line",
            "Match",
            "Profile",
+           "Span",
            "WsStats",
            "__version__",
            "parse_name",

@@ -159,6 +159,19 @@ BORDERLINE = 0.015
 
 
 @dataclass(frozen=True)
+class Span:
+    """Кусок блока своим стилем: «Внимание:» жирным, дальше обычным, «насос» курсивом.
+
+    Блок — список кусков; текст блока — их тексты подряд. Вёрстка меряет каждый кусок его шрифтом,
+    а подгонка сжимает все куски одной ступенью.
+    """
+
+    text: str
+    fonts: FontSet | Face
+    size: float
+
+
+@dataclass(frozen=True)
 class Fit:
     """Как уместить текст в рамку: какие шрифты, кегль и разрядка."""
 
@@ -168,6 +181,7 @@ class Fit:
     tracking: float  # разрядка в долях кегля: -0.02 — уплотнить на 2 % кегля после каждого знака
     layout: Layout
     steps: list[str] = field(default_factory=list)  # что пришлось сделать: tracking, condensed, size
+    spans: list[Span] = field(default_factory=list)  # куски блока с новыми шрифтами и кеглями
 
     @property
     def spacing_pt(self) -> float:

@@ -11,7 +11,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 from .linebreak import break_points, clusters
-from .model import Face, FontSet, Layout, Line
+from .model import Face, FontSet, Layout, Line, Span
 from .scripts import ASIAN, runs
 from .shaping import Shaper
 
@@ -132,6 +132,71 @@ class Measurer:
     def is_asian(self, text: str) -> bool:
         return any(r.slot == ASIAN for r in runs(text, self.lang, self.weak_western))
 
+    def bind(self, text: str) -> _Bound:
+        return _Bound(self, text)
+
+
+class _Bound:
+    """Измерения по смещениям в тексте — общий вид для одного стиля и для блока из кусков."""
+
+    def __init__(self, measurer: Measurer, text: str):
+        self.m, self.text, self.lang = measurer, text, measurer.lang
+
+    def width(self, a: int, b: int) -> float:
+        return self.m.width(self.text[a:b])
+
+    def pitch(self, a: int, b: int, spacing: float) -> float:
+        return self.m.pitch(self.text[a:b], spacing)
+
+    def italic(self) -> list[tuple[int, int, float]]:
+        return self.m.italic_runs(self.text)
+
+    def is_asian(self, a: int, b: int) -> bool:
+        return self.m.is_asian(self.text[a:b])
+
+
+class RichMeasurer:
+    """Блок из кусков разного стиля: каждый кусок меряется своим шрифтом, кеглем и общей разрядкой.
+
+    LibreOffice тоже формирует текст по кускам одного стиля, так что слово наполовину жирное
+    меряется двумя частями.
+    """
+
+    def __init__(self, parts: list[tuple[Span, Measurer]], lang: str | None):
+        self.lang = lang
+        self.text = "".join(span.text for span, _ in parts)
+        self.parts: list[tuple[int, int, Measurer]] = []
+        pos = 0
+        for span, measurer in parts:
+            self.parts.append((pos, pos + len(span.text), measurer))
+            pos += len(span.text)
+
+    def bind(self, text: str) -> RichMeasurer:
+        if text != self.text:
+            raise ValueError("текст не совпадает с текстом кусков блока")
+        return self
+
+    def _over(self, a: int, b: int):
+        for s, e, m in self.parts:
+            if s < b and e > a:
+                yield m, self.text[max(a, s):min(b, e)]
+
+    def width(self, a: int, b: int) -> float:
+        return sum(m.width(piece) for m, piece in self._over(a, b))
+
+    def pitch(self, a: int, b: int, spacing: float) -> float:
+        found = [m.pitch(piece, spacing) for m, piece in self._over(a, b)]
+        if found:
+            return max(found)
+        part = next((m for s, e, m in self.parts if s <= a < e), self.parts[-1][2] if self.parts else None)
+        return part.pitch("", spacing) if part else 0.0
+
+    def italic(self) -> list[tuple[int, int, float]]:
+        return [(s + x, s + y, r) for s, e, m in self.parts for x, y, r in m.italic_runs(self.text[s:e])]
+
+    def is_asian(self, a: int, b: int) -> bool:
+        return any(m.is_asian(piece) for m, piece in self._over(a, b))
+
 
 @lru_cache(maxsize=8192)
 def _segments(text: str, lang: str | None) -> tuple[tuple[int, int, bool], ...]:
@@ -152,37 +217,38 @@ def _content_end(text: str, start: int, end: int) -> int:
     return end
 
 
-def layout(measurer: Measurer, text: str, width: float, spacing: float = 1.0) -> Layout:
+def layout(measurer: Measurer | RichMeasurer, text: str, width: float, spacing: float = 1.0) -> Layout:
     """Раскладывает текст по строкам в рамке шириной width пунктов."""
+    m = measurer.bind(text)
     lines: list[Line] = []
     margin = 1.0
     start: int | None = None  # начало текущей строки
     end = 0  # конец текущей строки вместе с пробелами
 
     def emit(a: int, b: int) -> None:
-        content = text[a:_content_end(text, a, b)]
-        lines.append(Line(a, b, measurer.width(content), measurer.pitch(content or text[a:b], spacing)))
+        c = _content_end(text, a, b)
+        lines.append(Line(a, b, m.width(a, c), m.pitch(a, c if c > a else b, spacing)))
 
-    italic = measurer.italic_runs(text)  # разбор на письменности — один раз на весь текст
+    italic = m.italic()  # разбор на письменности — один раз на весь текст
 
     def limit(a: int, b: int) -> float:
         """Ширина рамки за вычетом запаса для курсива; китайская запятая или точка в конце строки
         может висеть за краем."""
         room = width - max((r for s, e, r in italic if s < b and e > a), default=0.0)
-        if b > a and text[b - 1] in HANGING and measurer.is_asian(text[a:b]):
-            room += measurer.width(text[b - 1])
+        if b > a and text[b - 1] in HANGING and m.is_asian(a, b):
+            room += m.width(b - 1, b)
         return room
 
     acc = 0.0  # ширина строки до текущего слова, вместе с пробелами между словами
-    for seg_start, seg_end, hard in _segments(text, measurer.lang):
+    for seg_start, seg_end, hard in _segments(text, m.lang):
         stop = _content_end(text, seg_start, seg_end)
-        content = measurer.width(text[seg_start:stop])  # слово без пробелов после него
-        full = content if stop == seg_end else measurer.width(text[seg_start:seg_end])
+        content = m.width(seg_start, stop)  # слово без пробелов после него
+        full = content if stop == seg_end else m.width(seg_start, seg_end)
         if start is None:
             start, acc = seg_start, 0.0
         if start == seg_start:  # первое слово строки встаёт всегда; шире строки — рвётся по буквам
-            start = _split_long(measurer, text, start, seg_end, width, emit)
-            acc = full if start == seg_start else measurer.width(text[start:seg_end])
+            start = _split_long(m, text, start, seg_end, width, emit)
+            acc = full if start == seg_start else m.width(start, seg_end)
             end = seg_end
         else:
             wide = acc + content
@@ -194,8 +260,8 @@ def layout(measurer: Measurer, text: str, width: float, spacing: float = 1.0) ->
             else:
                 margin = min(margin, (wide - room) / width)
                 emit(start, end)
-                start = _split_long(measurer, text, seg_start, seg_end, width, emit)
-                acc = full if start == seg_start else measurer.width(text[start:seg_end])
+                start = _split_long(m, text, seg_start, seg_end, width, emit)
+                acc = full if start == seg_start else m.width(start, seg_end)
                 end = seg_end
         if hard:
             emit(start, seg_end)
@@ -207,15 +273,15 @@ def layout(measurer: Measurer, text: str, width: float, spacing: float = 1.0) ->
     return Layout(text, lines, width, height, margin, overflow)
 
 
-def _split_long(measurer: Measurer, text: str, start: int, end: int, width: float, emit) -> int:
+def _split_long(m: _Bound | RichMeasurer, text: str, start: int, end: int, width: float, emit) -> int:
     """Если слово text[start:end] шире строки, отдаёт полные строки по графемам; возвращает начало остатка."""
-    if measurer.width(text[start:_content_end(text, start, end)]) <= width:
+    if m.width(start, _content_end(text, start, end)) <= width:
         return start
     points = [start + p for p in clusters(text[start:end])][1:]
     line_start = start
     last = start
     for p in points:
-        too_wide = p > line_start and measurer.width(text[line_start:_content_end(text, line_start, p)]) > width
+        too_wide = p > line_start and m.width(line_start, _content_end(text, line_start, p)) > width
         if too_wide and last > line_start:
             emit(line_start, last)
             line_start = last

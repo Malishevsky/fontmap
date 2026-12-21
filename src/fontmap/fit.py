@@ -6,15 +6,19 @@
   3. узкий вариант того же семейства (Condensed, Narrow), тоже с уплотнением;
   4. уменьшить кегль шагами по policy.size_step, но не меньше policy.min_scale от исходного (−12 %).
 Если не помогло ничего — возвращается лучшая попытка с fits=False и видно, сколько строк лишних.
+
+fit_group — то же для группы блоков (ячейки таблицы, абзацы одного стиля): одна общая ступень для всех,
+самая незаметная из тех, на которых влезает каждый блок.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
 
-from .layout import layout
-from .model import Face, Fit, FontSet, Layout
+from .layout import Measurer, RichMeasurer, layout
+from .model import Face, Fit, FontSet, Layout, Span
 from .scripts import ASIAN, COMPLEX, runs
 
 
@@ -32,6 +36,7 @@ def _trackings(policy: FitPolicy) -> list[float]:
     return [round(-policy.tracking_step * i, 4) for i in range(steps + 1)]
 
 
+@lru_cache(maxsize=8192)
 def _main_slot(text: str, lang: str | None) -> str:
     counts: dict[str, int] = {}
     for run in runs(text, lang):
@@ -47,71 +52,234 @@ def _with_variant(fonts: FontSet, slot: str, face: Face) -> FontSet:
     return replace(fonts, western=face)
 
 
+def _as_set(fonts: FontSet | Face) -> FontSet:
+    return fonts if isinstance(fonts, FontSet) else FontSet(western=fonts)
+
+
+Block = list[Span]
+
+
+def _style(span: Span) -> tuple:
+    f = _as_set(span.fonts)
+    return f.western.id, f.asian.id if f.asian else None, f.complex.id if f.complex else None, span.size
+
+
+@dataclass(frozen=True)
+class Rung:
+    """Ступень подгонки, общая для всех кусков блока. Ступени идут от незаметных к заметным."""
+
+    scale: float  # кегль каждого куска × scale (с округлением до шага кегля)
+    tracking: float  # разрядка в долях кегля — одна на все куски
+    k_var: int  # 0 — исходные начертания, дальше — всё более узкие у каждого куска
+    k_size: int  # 0 — исходный кегль
+
+    @property
+    def steps(self) -> list[str]:
+        return [name for name, on in (("tracking", self.tracking < 0), ("condensed", self.k_var > 0),
+                                      ("size", self.k_size > 0)) if on]
+
+
+@dataclass(frozen=True)
+class GroupItem:
+    """Один блок группы: текст (строка или куски разного стиля) и его рамка."""
+
+    text: str | Block
+    width: float
+    height: float | None = None
+    max_lines: int | None = None
+
+
+@dataclass
+class GroupFit:
+    """Общая настройка для группы блоков (ячейки таблицы, абзацы одного стиля) и раскладка каждого."""
+
+    fits: bool  # влезли все блоки
+    fonts: FontSet  # шрифты основного стиля группы после подгонки
+    size: float  # кегль основного стиля после подгонки
+    tracking: float
+    steps: list[str]
+    items: list[Fit]  # каждый блок с общей настройкой, в том же порядке (у каждого — свои spans)
+    failed: list[int] = field(default_factory=list)  # блоки, которые не влезли бы и сами по себе
+    scale: float = 1.0  # во сколько раз уменьшен кегль каждого куска
+
+    @property
+    def spacing_pt(self) -> float:
+        return round(self.tracking * self.size, 3)
+
+
 class Fitter:
     def __init__(self, fontmap):
         self.fm = fontmap
+        self._variants: dict[tuple[str, str], list[Face]] = {}
 
-    def _layout(self, text, fonts, size, width, lang, tracking, spacing) -> Layout:
-        measurer = self.fm.measurer(fonts, size, lang, tracking)
-        return layout(measurer, text, width, spacing)
+    # ---- блоки ------------------------------------------------------------------------------------
 
-    def fit(self, text: str, fonts: FontSet | Face, size: float, width: float, lang: str | None = None,
-            height: float | None = None, max_lines: int | None = None, spacing: float = 1.0,
-            policy: FitPolicy | None = None) -> Fit:
-        policy = policy or FitPolicy()
-        fonts = fonts if isinstance(fonts, FontSet) else FontSet(western=fonts)
-        slot = _main_slot(text, lang)
-        main = fonts.slots()[slot] or fonts.western
-        variants = [main]
+    @staticmethod
+    def block(text: str | Block, fonts: FontSet | Face | None, size: float | None) -> Block:
+        if isinstance(text, str):
+            if fonts is None or size is None:
+                raise ValueError("для строки нужны fonts и size; для кусков (Span) — нет")
+            return [Span(text, _as_set(fonts), size)]
+        return [Span(sp.text, _as_set(sp.fonts), sp.size) for sp in text]
+
+    def _narrower(self, span: Span, lang: str | None) -> tuple[str, list[Face]]:
+        """Основной слот куска и узкие варианты его начертания, от широких к узким."""
+        slot = _main_slot(span.text, lang)
+        main = span.fonts.slots()[slot] or span.fonts.western
+        key = (main.id, slot)
+        if key not in self._variants:
+            self._variants[key] = [v for v in self.fm.variants(main) if v.width < main.width]
+        return slot, self._variants[key]
+
+    def apply(self, block: Block, rung: Rung, lang: str | None, policy: FitPolicy) -> Block:
+        """Куски блока на этой ступени: своё узкое начертание и кегль × scale у каждого."""
+        out = []
+        for sp in block:
+            fonts = sp.fonts
+            if rung.k_var:
+                slot, narrow = self._narrower(sp, lang)
+                if narrow:
+                    fonts = _with_variant(fonts, slot, narrow[min(rung.k_var, len(narrow)) - 1])
+            size = sp.size
+            if rung.k_size:
+                size = max(policy.size_step, round(sp.size * rung.scale / policy.size_step) * policy.size_step)
+            out.append(Span(sp.text, fonts, round(size, 2)))
+        return out
+
+    def measurer(self, block: Block, lang: str | None, tracking: float) -> Measurer | RichMeasurer:
+        # соседние куски одного стиля LibreOffice формирует вместе (кернинг на стыке сохраняется)
+        merged: Block = []
+        for sp in block:
+            if merged and _style(merged[-1]) == _style(sp):
+                merged[-1] = Span(merged[-1].text + sp.text, sp.fonts, sp.size)
+            else:
+                merged.append(sp)
+        if len(merged) == 1:
+            return self.fm.measurer(merged[0].fonts, merged[0].size, lang, tracking)
+        return RichMeasurer([(sp, self.fm.measurer(sp.fonts, sp.size, lang, tracking)) for sp in merged], lang)
+
+    # ---- лестница ступеней --------------------------------------------------------------------------
+
+    def ladder(self, blocks: list[Block], lang: str | None, policy: FitPolicy) -> tuple[list[Rung], int]:
+        """Все ступени по порядку и сколько ступеней разрядки в каждом блоке (кегль, начертание)."""
+        spans = [sp for b in blocks for sp in b]
+        levels = 0
         if policy.condensed:
-            variants += [v for v in self.fm.variants(main) if v.width < main.width]
-        sizes = [size]
-        floor = size * policy.min_scale
-        s = size
-        while True:
+            levels = max((len(self._narrower(sp, lang)[1]) for sp in spans), default=0)
+        base = max((sp.size for sp in spans), default=0.0)
+        sizes = [base]
+        floor = base * policy.min_scale
+        s = base
+        while base:
             s = math.floor((s - policy.size_step) / policy.size_step + 1e-9) * policy.size_step
             if s < floor - 1e-9 or s <= 0:
                 break
             sizes.append(round(s, 2))
+        trackings = _trackings(policy)
+        rungs = [Rung(sz / base if base else 1.0, t, k_var, k_size)
+                 for k_size, sz in enumerate(sizes) for k_var in range(levels + 1) for t in trackings]
+        return rungs, len(trackings)
+
+    # ---- попытки ------------------------------------------------------------------------------------
+
+    def _try(self, block: Block, item: GroupItem, rung: Rung, lang, spacing, policy) -> Fit:
+        spans = self.apply(block, rung, lang, policy)
+        text = "".join(sp.text for sp in spans)
+        result = layout(self.measurer(spans, lang, rung.tracking), text, item.width, spacing)
+        limit = self._max_lines(result, item.height, item.max_lines)
+        fits = result.count <= limit and result.overflow <= 0.01
+        main = max(spans, key=lambda sp: len(sp.text))
+        return Fit(fits, main.fonts, main.size, rung.tracking, result, rung.steps, spans)
+
+    def _excess(self, fit: Fit, item: GroupItem) -> tuple[int, float]:
+        return fit.layout.count - self._max_lines(fit.layout, item.height, item.max_lines), fit.layout.overflow
+
+    def _first(self, block: Block, item: GroupItem, rungs: list[Rung], per_block: int, lang, spacing, policy,
+               start: int = 0) -> tuple[int | None, Fit]:
+        """Первая ступень (не раньше start), на которой блок влезает, и лучшая попытка, если не влезает нигде.
+
+        Внутри блока (кегль, начертание) чем плотнее разрядка, тем короче строки: если не помогла самая
+        плотная — блок пропускается, если помогла — наименьшая нужная ищется делением пополам.
+        """
         best: Fit | None = None
 
-        def attempt(use: FontSet, sz: float, tracking: float, k_var: int, k_size: int) -> Fit:
+        def attempt(i: int) -> Fit:
             nonlocal best
-            result = self._layout(text, use, sz, width, lang, tracking, spacing)
-            limit = self._max_lines(result, height, max_lines)
-            fits = result.count <= limit and result.overflow <= 0.01
-            steps = [name for name, on in (("tracking", tracking < 0), ("condensed", k_var > 0),
-                                           ("size", k_size > 0)) if on]
-            out = Fit(fits, use, sz, tracking, result, steps)
-            if best is None or (result.count - limit, result.overflow) < (
-                    best.layout.count - self._max_lines(best.layout, height, max_lines), best.layout.overflow):
+            out = self._try(block, item, rungs[i], lang, spacing, policy)
+            if best is None or self._excess(out, item) < self._excess(best, item):
                 best = out
             return out
 
-        trackings = _trackings(policy)
-        for k_size, sz in enumerate(sizes):
-            for k_var, face in enumerate(variants):
-                use = fonts if face is main else _with_variant(fonts, slot, face)
-                plain = attempt(use, sz, trackings[0], k_var, k_size)
-                if plain.fits:
-                    return plain
-                if len(trackings) == 1:
-                    continue
-                # самая плотная разрядка не помогла — этот вариант пропускаем; помогла — ищем
-                # наименьшее уплотнение делением пополам (чем плотнее, тем короче строки)
-                densest = attempt(use, sz, trackings[-1], k_var, k_size)
-                if not densest.fits:
-                    continue
-                lo, hi, found = 1, len(trackings) - 1, densest
-                while lo < hi:
-                    mid = (lo + hi) // 2
-                    probe = attempt(use, sz, trackings[mid], k_var, k_size)
-                    if probe.fits:
-                        hi, found = mid, probe
-                    else:
-                        lo = mid + 1
-                return found
-        return best
+        for group in range(start // per_block, len(rungs) // per_block):
+            lo, last = max(group * per_block, start), group * per_block + per_block - 1
+            first = attempt(lo)
+            if first.fits:
+                return lo, first
+            if lo == last or not attempt(last).fits:
+                continue
+            lo, hi = lo + 1, last
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if attempt(mid).fits:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            return lo, self._try(block, item, rungs[lo], lang, spacing, policy)
+        return None, best
+
+    # ---- точки входа ----------------------------------------------------------------------------------
+
+    def fit(self, text: str | Block, fonts: FontSet | Face | None, size: float | None, width: float,
+            lang: str | None = None, height: float | None = None, max_lines: int | None = None,
+            spacing: float = 1.0, policy: FitPolicy | None = None) -> Fit:
+        policy = policy or FitPolicy()
+        block = self.block(text, fonts, size)
+        rungs, per_block = self.ladder([block], lang, policy)
+        _, found = self._first(block, GroupItem(text, width, height, max_lines), rungs, per_block, lang, spacing,
+                               policy)
+        return found
+
+    def fit_group(self, items: list[GroupItem], fonts: FontSet | Face | None, size: float | None,
+                  lang: str | None = None, spacing: float = 1.0, policy: FitPolicy | None = None) -> GroupFit:
+        """Одна настройка на всю группу: самая незаметная ступень, на которой влезает каждый блок.
+
+        Блок, который не влезает ни на какой ступени, группу дальше не сжимает: он попадает в failed,
+        а остальные блоки получают настройку, нужную им самим.
+        """
+        policy = policy or FitPolicy()
+        blocks = [self.block(i.text, fonts, size) for i in items]
+        rungs, per_block = self.ladder(blocks, lang, policy)
+
+        def first(n: int, start: int = 0) -> int | None:
+            return self._first(blocks[n], items[n], rungs, per_block, lang, spacing, policy, start)[0]
+
+        need, failed = 0, []
+        for n in range(len(items)):
+            index = first(n)
+            if index is None:
+                failed.append(n)
+            else:
+                need = max(need, index)
+        movable = [n for n in range(len(items)) if n not in failed]
+        # Ступени не строго упорядочены по ширине (узкое начертание без уплотнения бывает уже исходного
+        # с уплотнением), поэтому общая ступень проверяется и при необходимости сдвигается дальше.
+        index = need
+        while movable:
+            later = [first(n, index) for n in movable]
+            if any(i is None for i in later):
+                failed += [n for n, i in zip(movable, later, strict=True) if i is None]
+                movable = [n for n, i in zip(movable, later, strict=True) if i is not None]
+                continue
+            top = max(later)
+            if top == index:
+                break
+            index = top
+        rung = rungs[min(index, len(rungs) - 1)]
+        fits = [self._try(b, item, rung, lang, spacing, policy) for b, item in zip(blocks, items, strict=True)]
+        spans = [sp for f in fits for sp in f.spans]
+        main = max(spans, key=lambda sp: len(sp.text)) if spans else None
+        return GroupFit(not failed and all(f.fits for f in fits), main.fonts if main else _as_set(fonts),
+                        main.size if main else size, rung.tracking, rung.steps, fits, sorted(failed), rung.scale)
 
     @staticmethod
     def _max_lines(result: Layout, height: float | None, max_lines: int | None) -> int:

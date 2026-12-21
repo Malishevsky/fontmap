@@ -11,10 +11,10 @@ import subprocess
 from pathlib import Path
 
 from .data import load_pack
-from .fit import FitPolicy, Fitter
+from .fit import FitPolicy, Fitter, GroupFit, GroupItem
 from .layout import Measurer, layout
 from .match import NARROWER, Matcher, check_prefer
-from .model import Face, Fit, FontSet, Layout, Match, WsStats
+from .model import Face, Fit, FontSet, Layout, Match, Span, WsStats
 from .profile import Profile
 from .scripts import ASIAN, COMPLEX, WESTERN, scripts_of, slot_of, ws_of_language
 from .shaping import Shaper
@@ -211,10 +211,12 @@ class FontMap:
     def measurer(self, fonts: FontSet | Face, size: float, lang: str | None = None, tracking: float = 0.0) -> Measurer:
         return Measurer(self.shaper, fonts, size, lang, tracking, self.glyph_fallback, self.weak_western)
 
-    def measure(self, text: str, fonts: FontSet | Face, size: float, lang: str | None = None,
-                tracking: float = 0.0) -> float:
-        """Ширина текста в одну строку, пт — как в LibreOffice."""
-        return self.measurer(fonts, size, lang, tracking).width(text)
+    def measure(self, text: str | list[Span], fonts: FontSet | Face | None = None, size: float | None = None,
+                lang: str | None = None, tracking: float = 0.0) -> float:
+        """Ширина текста в одну строку, пт — как в LibreOffice. text — строка или куски (Span)."""
+        block = self._fitter.block(text, fonts, size)
+        joined = "".join(sp.text for sp in block)
+        return self._fitter.measurer(block, lang, tracking).bind(joined).width(0, len(joined))
 
     def line_height(self, fonts: FontSet | Face, size: float, lang: str | None = None, text: str | None = None,
                     spacing: float = 1.0) -> float:
@@ -226,16 +228,40 @@ class FontMap:
             return fonts.face_for(ws).pitch(ws) * size * spacing
         return self.measurer(fonts, size, lang).pitch(sample, spacing)
 
-    def layout(self, text: str, fonts: FontSet | Face, size: float, width: float, lang: str | None = None,
-               tracking: float = 0.0, spacing: float = 1.0) -> Layout:
-        """Строки текста в рамке шириной width пт — как их разложит LibreOffice."""
-        return layout(self.measurer(fonts, size, lang, tracking), text, width, spacing)
+    def layout(self, text: str | list[Span], fonts: FontSet | Face | None = None, size: float | None = None,
+               width: float | None = None, lang: str | None = None, tracking: float = 0.0,
+               spacing: float = 1.0) -> Layout:
+        """Строки текста в рамке шириной width пт — как их разложит LibreOffice. text — строка или куски."""
+        if width is None:
+            raise TypeError("нужна ширина рамки width")
+        block = self._fitter.block(text, fonts, size)
+        joined = "".join(sp.text for sp in block)
+        return layout(self._fitter.measurer(block, lang, tracking), joined, width, spacing)
 
-    def fit(self, text: str, fonts: FontSet | Face, size: float, width: float, lang: str | None = None,
-            height: float | None = None, max_lines: int | None = None, spacing: float = 1.0,
-            policy: FitPolicy | None = None) -> Fit:
-        """Уместить текст в рамку width × height (или в max_lines строк; без обоих — в одну строку)."""
+    def fit(self, text: str | list[Span], fonts: FontSet | Face | None = None, size: float | None = None,
+            width: float | None = None, lang: str | None = None, height: float | None = None,
+            max_lines: int | None = None, spacing: float = 1.0, policy: FitPolicy | None = None) -> Fit:
+        """Уместить текст в рамку width × height (или в max_lines строк; без обоих — в одну строку).
+
+        text — строка (тогда нужны fonts и size) или куски Span разного стиля: тогда все куски сжимаются
+        одной ступенью — общая разрядка, общий коэффициент кегля, у каждого куска своё узкое начертание.
+        Новые куски — в Fit.spans.
+        """
+        if width is None:
+            raise TypeError("нужна ширина рамки width")
         return self._fitter.fit(text, fonts, size, width, lang, height, max_lines, spacing, policy)
+
+    def fit_group(self, items: list[GroupItem | tuple], fonts: FontSet | Face | None = None,
+                  size: float | None = None, lang: str | None = None, spacing: float = 1.0,
+                  policy: FitPolicy | None = None) -> GroupFit:
+        """Уместить группу блоков (заголовки таблицы, ячейки столбца, абзацы одного стиля) одной общей
+        настройкой — по самому трудному блоку.
+
+        items — GroupItem или кортежи (text, width[, height[, max_lines]]); text — строка (тогда нужны
+        fonts и size) или куски Span.
+        """
+        items = [i if isinstance(i, GroupItem) else GroupItem(*i) for i in items]
+        return self._fitter.fit_group(items, fonts, size, lang, spacing, policy)
 
     # ---- проверка окружения ---------------------------------------------------------------------
     def check(self, deep: bool = False) -> list[str]:
