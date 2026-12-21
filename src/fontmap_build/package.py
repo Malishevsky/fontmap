@@ -37,10 +37,20 @@ def _strict_conf(fonts_dir: str) -> str:
 def _copyrights(paths: BuildPaths, dest: Path) -> None:
     """Лицензии шрифтов из исходных пакетов: OFL, Apache, Bitstream Vera — распространяются вместе со шрифтами."""
     dest.mkdir(parents=True, exist_ok=True)
-    for package in read_json(paths.sources)["packages"]:
+    sources = read_json(paths.sources)
+    for package in sources["packages"]:
         src = paths.cache / "unpack" / package["name"] / "usr" / "share" / "doc" / package["name"] / "copyright"
         if src.exists():
             shutil.copy2(src, dest / f"{package['name']}.copyright")
+    for archive in sources.get("archives", []):  # у архива — файл лицензии внутри или её текст в sources.json
+        target = dest / f"{archive['name']}.copyright"
+        if "license_file" in archive:
+            found = sorted((paths.cache / "unpack" / archive["name"]).rglob(archive["license_file"]))
+            if not found:
+                raise RuntimeError(f"в архиве {archive['name']} нет {archive['license_file']}")
+            shutil.copy2(found[0], target)
+        else:
+            target.write_text(archive["license"] + "\n", encoding="utf-8")
 
 
 def _stage(paths: BuildPaths, root: Path) -> None:

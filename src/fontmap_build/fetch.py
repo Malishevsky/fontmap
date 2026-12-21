@@ -8,6 +8,8 @@ import logging
 import re
 import shutil
 import subprocess
+import tarfile
+import urllib.request
 from pathlib import Path
 
 from .paths import BuildPaths, read_json
@@ -39,6 +41,26 @@ def _download(name: str, version: str, debs: Path) -> Path:
     return found[0]
 
 
+def _download_archive(archive: dict, archives: Path) -> Path:
+    """Архив шрифтов по url; sha256 сверяется и у скачанного, и у уже лежащего в кэше."""
+    target = archives / archive["url"].rsplit("/", 1)[-1]
+    if not target.exists():
+        LOG.info("скачиваю %s", archive["url"])
+        partial = target.with_name(target.name + ".part")
+        with urllib.request.urlopen(archive["url"], timeout=300) as response, partial.open("wb") as out:
+            shutil.copyfileobj(response, out)
+        partial.rename(target)
+    if sha256(target) != archive["sha256"]:
+        target.unlink()
+        raise RuntimeError(f"sha256 архива {target.name} не совпадает с sources.json")
+    return target
+
+
+def _unpack_archive(archive_file: Path, unpack: Path) -> None:
+    with tarfile.open(archive_file) as tar:
+        tar.extractall(unpack, filter="data")
+
+
 def _wanted(file_name: str, package: dict, sources: dict) -> bool:
     if not file_name.lower().endswith(FONT_EXT):
         return False
@@ -52,7 +74,7 @@ def _wanted(file_name: str, package: dict, sources: dict) -> bool:
 
 
 def fetch(paths: BuildPaths) -> list[dict]:
-    """Скачивает пакеты из sources.json, кладёт отобранные файлы в build/fonts, пишет build/fonts.json."""
+    """Скачивает пакеты и архивы из sources.json, кладёт отобранные файлы в build/fonts, пишет build/fonts.json."""
     sources = read_json(paths.sources)
     paths.debs.mkdir(parents=True, exist_ok=True)
     if paths.fonts.exists():
@@ -60,13 +82,18 @@ def fetch(paths: BuildPaths) -> list[dict]:
     paths.fonts.mkdir(parents=True)
     files: list[dict] = []
     seen: dict[str, str] = {}
-    for package in sources["packages"]:
-        deb = _download(package["name"], package["version"], paths.debs)
+    archives = paths.cache / "archives"
+    archives.mkdir(parents=True, exist_ok=True)
+    for package in [*sources["packages"], *sources.get("archives", [])]:
         unpack = paths.cache / "unpack" / package["name"]
         if unpack.exists():
             shutil.rmtree(unpack)
         unpack.mkdir(parents=True)
-        subprocess.run(["dpkg-deb", "-x", str(deb), str(unpack)], check=True)
+        if "url" in package:
+            _unpack_archive(_download_archive(package, archives), unpack)
+        else:
+            deb = _download(package["name"], package["version"], paths.debs)
+            subprocess.run(["dpkg-deb", "-x", str(deb), str(unpack)], check=True)
         for src in sorted(unpack.rglob("*")):
             if not src.is_file() or src.is_symlink() or not _wanted(src.name, package, sources):
                 continue
