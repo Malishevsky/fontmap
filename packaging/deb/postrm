@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    rm -rf /var/cache/fontmap
+    fc-cache -f >/dev/null 2>&1 || true
+    if command -v coolconfig >/dev/null 2>&1; then
+        coolconfig update-system-template >/dev/null 2>&1 || true
+    fi
+fi
+exit 0

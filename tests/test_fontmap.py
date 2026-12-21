@@ -1,0 +1,106 @@
+"""Подбор и вёрстка на собранных данных (pack.json) и шрифтах пакета."""
+
+from fontmap import FontSet, Profile
+
+
+def test_metric_compatible_known_replacement(fm):
+    match = fm.by_name("ABCDEF+Arial-BoldMT", lang="ru")
+    assert match.how in ("known", "installed")
+    assert match.face.group in ("Liberation Sans", "Arimo") and match.face.bold
+
+
+def test_unknown_name_goes_to_fallback_of_language_script(fm):
+    fonts = fm.resolve("TT576t00", lang="ar")
+    assert fonts.complex is not None and fonts.complex.ok_for("Arab")
+    assert fonts.western.ok_for("Latn")
+
+
+def test_cjk_variant_follows_language(fm):
+    assert "JP" in fm.resolve("MS Mincho", lang="ja").asian.family
+    assert "SC" in fm.resolve("SimSun", lang="zh-Hans").asian.family
+    assert "TC" in fm.resolve("PMingLiU", lang="zh-Hant").asian.family
+
+
+def test_profile_finds_same_widths(fm):
+    """Профиль из ширин Liberation Serif должен найти Liberation Serif или его метрическую копию Tinos."""
+    serif = next(f for f in fm.faces if f.family == "Liberation Serif" and not f.bold and not f.italic)
+    profile = Profile(name="Unknown", widths=dict(serif.widths), serif=True)
+    best = fm.by_profile(profile, lang="en", limit=1)[0]
+    assert best.face.group in ("Liberation Serif", "Tinos") and abs(best.scale - 1) < 0.005
+
+
+def test_known_replacement_rejected_when_widths_disagree(fm):
+    """Имя говорит «Arial», а ширины — как у моноширинного: известная замена не годится."""
+    mono = next(f for f in fm.faces if f.family == "Liberation Mono" and not f.bold and not f.italic)
+    profile = Profile(name="Arial", widths=dict(mono.widths))
+    assert fm.by_name("Arial", lang="en", profile=profile) is None
+    assert fm.match(profile=profile, lang="en").face.cls == "mono"
+
+
+def test_layout_breaks_and_measures(fm):
+    fonts = fm.resolve("Arial", lang="en")
+    text = "Never run the pump dry. Make sure the suction line is filled with liquid."
+    one_line = fm.measure(text, fonts, 12, lang="en")
+    result = fm.layout(text, fonts, 12, one_line / 2 + 20, lang="en")
+    assert result.count == 2
+    assert all(line.width <= result.width for line in result.lines)
+    assert abs(result.height - 2 * fm.line_height(fonts, 12, lang="en")) < 0.01
+
+
+def test_fit_uses_tracking_before_size(fm):
+    fonts = fm.resolve("Arial", lang="ru")
+    text = "Никогда не запускайте насос всухую."
+    width = fm.measure(text, fonts, 10, lang="ru") * 0.985
+    result = fm.fit(text, fonts, 10, width, lang="ru")
+    assert result.fits and result.size == 10 and result.tracking < 0 and result.steps == ["tracking"]
+
+
+def test_fit_reports_overflow_when_nothing_helps(fm):
+    fonts = fm.resolve("Arial", lang="de")
+    result = fm.fit("Donaudampfschifffahrtsgesellschaftskapitän " * 3, fonts, 10, 60, lang="de")
+    assert not result.fits and result.layout.count > 1
+
+
+def test_docx_slots(fm):
+    fonts = fm.resolve("Times New Roman", lang="ar")
+    assert isinstance(fonts, FontSet)
+    slots = fonts.docx()
+    assert slots["ascii"] == slots["hAnsi"] == fonts.western.family
+    assert slots["cs"] == fonts.complex.family
+
+
+def test_slightly_narrower_beats_slightly_wider(fm):
+    """Две замены на 2 % от оригинала: узкая выигрывает, широкая даст лишние строки."""
+    from fontmap.match import width_penalty, within_tolerance
+    assert width_penalty(0.98) < width_penalty(1.02)
+    assert within_tolerance(0.975) and not within_tolerance(1.02)
+    base = next(f for f in fm.faces if f.family == "Liberation Sans" and not f.bold and not f.italic)
+    narrower = Profile(name="X", widths={c: w / 0.98 for c, w in base.widths.items()})  # оригинал шире на 2 %
+    wider = Profile(name="X", widths={c: w / 1.02 for c, w in base.widths.items()})  # оригинал уже на 2 %
+    m_narrow = fm.by_profile(narrower, lang="en", limit=50)
+    m_wide = fm.by_profile(wider, lang="en", limit=50)
+    score = lambda ms: next(m.score for m in ms if m.face.id == base.id)
+    assert score(m_narrow) < score(m_wide)
+
+
+def test_nearest_mode_is_symmetric(fm):
+    from fontmap.match import NEAREST, width_penalty, within_tolerance
+    assert abs(width_penalty(0.98, NEAREST) - width_penalty(1 / 0.98, NEAREST)) < 1e-9
+    assert within_tolerance(1.02, NEAREST)
+    base = next(f for f in fm.faces if f.family == "Liberation Sans" and not f.bold and not f.italic)
+    profile = Profile(name="Arial", widths={c: w / 1.02 for c, w in base.widths.items()})  # замена шире на 2 %
+    assert fm.by_name("Arial", lang="en", profile=profile, prefer="nearest") is not None
+    assert fm.by_name("Arial", lang="en", profile=profile) is None  # по умолчанию шире 1,5 % — не берём
+
+
+def test_narrow_family_is_a_variant(fm):
+    sans = next(f for f in fm.faces if f.family == "Liberation Sans" and not f.bold and not f.italic)
+    assert "Liberation Sans Narrow" in {v.group for v in fm.variants(sans)}
+
+
+def test_fit_switches_to_condensed_when_tracking_is_not_enough(fm):
+    fonts = fm.resolve("Arial", lang="ru")
+    text = "Никогда не запускайте насос всухую, иначе уплотнение вала выйдет из строя."
+    width = fm.measure(text, fonts, 10, lang="ru") * 0.85
+    result = fm.fit(text, fonts, 10, width, lang="ru")
+    assert result.fits and "condensed" in result.steps and result.size == 10

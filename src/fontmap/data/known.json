@@ -1,0 +1,1371 @@
+{
+ "_about": "Известные шрифты оригиналов: класс, ширина начертания (1–9, 5 — обычная) и список замен. Ключ «*» — для любой письменности, ключ письменности (Arab, Cyrl...) — только для неё. Замена берётся, только если начертание есть в пакете, покрывает письменность и надёжно по замеру LibreOffice; при профиле ширин замена ещё и сверяется по ширинам.",
+ "fonts": {
+  "Arial": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Helvetica": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Helvetica Neue": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Arimo": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Nimbus Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Nimbus Sans L": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "TeX Gyre Heros": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Swiss 721 BT": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Zurich WGL4 BT": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Univers": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Microsoft Sans Serif": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Segoe UI": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Tahoma": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Arial Unicode MS": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Arial Black": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Sans",
+     "Arimo",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Times New Roman": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Times": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Tinos": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Nimbus Roman": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "TeX Gyre Termes": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Minion Pro": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Bundes Serif": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Century": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Book Antiqua": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Palatino Linotype": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Garamond": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Serif",
+     "Tinos",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Courier New": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Courier": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Cousine": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Nimbus Mono PS": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Consolas": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Lucida Console": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Menlo": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Source Code Pro": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Fira Mono": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "JetBrains Mono": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "IBM Plex Mono": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Inconsolata": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Ubuntu Mono": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "SF Mono": {
+   "cls": "mono",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Liberation Mono",
+     "Cousine",
+     "DejaVu Sans Mono",
+     "Noto Sans Mono"
+    ]
+   }
+  },
+  "Calibri": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Carlito",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Carlito": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Carlito",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Cambria": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Caladea",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Caladea": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Caladea",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Georgia": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Gelasio",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Gelasio": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Gelasio",
+     "Noto Serif"
+    ]
+   }
+  },
+  "Verdana": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "DejaVu Sans",
+     "Noto Sans"
+    ]
+   }
+  },
+  "DejaVu Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "DejaVu Sans",
+     "Noto Sans"
+    ]
+   }
+  },
+  "Arial Narrow": {
+   "cls": "sans",
+   "width": 3,
+   "replace": {
+    "*": [
+     "Liberation Sans Narrow",
+     "Noto Sans Condensed"
+    ]
+   }
+  },
+  "Liberation Sans Narrow": {
+   "cls": "sans",
+   "width": 3,
+   "replace": {
+    "*": [
+     "Liberation Sans Narrow",
+     "Noto Sans Condensed"
+    ]
+   }
+  },
+  "Roboto Condensed": {
+   "cls": "sans",
+   "width": 3,
+   "replace": {
+    "*": [
+     "Liberation Sans Narrow",
+     "Noto Sans Condensed"
+    ]
+   }
+  },
+  "Oswald": {
+   "cls": "sans",
+   "width": 3,
+   "replace": {
+    "*": [
+     "Liberation Sans Narrow",
+     "Noto Sans Condensed"
+    ]
+   }
+  },
+  "Univers Condensed": {
+   "cls": "sans",
+   "width": 3,
+   "replace": {
+    "*": [
+     "Liberation Sans Narrow",
+     "Noto Sans Condensed"
+    ]
+   }
+  },
+  "Helvetica Condensed": {
+   "cls": "sans",
+   "width": 3,
+   "replace": {
+    "*": [
+     "Liberation Sans Narrow",
+     "Noto Sans Condensed"
+    ]
+   }
+  },
+  "Noto Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Open Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Inter": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Roboto": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Lato": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Montserrat": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Poppins": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Raleway": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Fira Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Frutiger": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Myriad Pro": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Source Sans Pro": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Source Sans 3": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "DIN Pro": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "DIN 2014": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Bundes Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Century Gothic": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Ubuntu": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Cantarell": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "IBM Plex Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans",
+     "Carlito",
+     "Liberation Sans"
+    ]
+   }
+  },
+  "Microsoft YaHei": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK SC"
+    ]
+   }
+  },
+  "SimHei": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK SC"
+    ]
+   }
+  },
+  "DengXian": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK SC"
+    ]
+   }
+  },
+  "PingFang SC": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK SC"
+    ]
+   }
+  },
+  "Source Han Sans SC": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK SC"
+    ]
+   }
+  },
+  "SimSun": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK SC"
+    ]
+   }
+  },
+  "NSimSun": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK SC"
+    ]
+   }
+  },
+  "FangSong": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK SC"
+    ]
+   }
+  },
+  "KaiTi": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK SC"
+    ]
+   }
+  },
+  "Songti SC": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK SC"
+    ]
+   }
+  },
+  "Source Han Serif SC": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK SC"
+    ]
+   }
+  },
+  "MingLiU": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK TC"
+    ]
+   }
+  },
+  "PMingLiU": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK TC"
+    ]
+   }
+  },
+  "DFKai-SB": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK TC"
+    ]
+   }
+  },
+  "Microsoft JhengHei": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK TC"
+    ]
+   }
+  },
+  "MS Gothic": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK JP"
+    ]
+   }
+  },
+  "MS PGothic": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK JP"
+    ]
+   }
+  },
+  "Meiryo": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK JP"
+    ]
+   }
+  },
+  "Yu Gothic": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK JP"
+    ]
+   }
+  },
+  "Hiragino Sans": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK JP"
+    ]
+   }
+  },
+  "MS Mincho": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK JP"
+    ]
+   }
+  },
+  "MS PMincho": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK JP"
+    ]
+   }
+  },
+  "Yu Mincho": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK JP"
+    ]
+   }
+  },
+  "Malgun Gothic": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK KR"
+    ]
+   }
+  },
+  "Gulim": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK KR"
+    ]
+   }
+  },
+  "Dotum": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK KR"
+    ]
+   }
+  },
+  "Apple SD Gothic Neo": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK KR"
+    ]
+   }
+  },
+  "Batang": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK KR"
+    ]
+   }
+  },
+  "Gungsuh": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif CJK KR"
+    ]
+   }
+  },
+  "Droid Sans Fallback": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK SC"
+    ]
+   }
+  },
+  "Droid Sans Fallback Full": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans CJK SC"
+    ]
+   }
+  },
+  "Sakkal Majalla": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Naskh Arabic UI",
+     "Noto Naskh Arabic"
+    ]
+   }
+  },
+  "Simplified Arabic": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Naskh Arabic UI",
+     "Noto Naskh Arabic"
+    ]
+   }
+  },
+  "Arabic Typesetting": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Naskh Arabic UI",
+     "Noto Naskh Arabic"
+    ]
+   }
+  },
+  "Traditional Arabic": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Naskh Arabic",
+     "Noto Naskh Arabic UI"
+    ]
+   }
+  },
+  "Adobe Arabic": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Naskh Arabic",
+     "Noto Naskh Arabic UI"
+    ]
+   }
+  },
+  "Times New Roman Arabic": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Naskh Arabic",
+     "Noto Naskh Arabic UI"
+    ]
+   }
+  },
+  "Arabic Transparent": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Arabic UI",
+     "Noto Sans Arabic"
+    ]
+   }
+  },
+  "Segoe UI Arabic": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Arabic UI",
+     "Noto Sans Arabic"
+    ]
+   }
+  },
+  "Dubai": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Arabic UI",
+     "Noto Sans Arabic"
+    ]
+   }
+  },
+  "Tahoma Arabic": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Arabic UI",
+     "Noto Sans Arabic"
+    ]
+   }
+  },
+  "Urdu Typesetting": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Nastaliq Urdu",
+     "Noto Naskh Arabic"
+    ]
+   }
+  },
+  "Jameel Noori Nastaleeq": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Nastaliq Urdu",
+     "Noto Naskh Arabic"
+    ]
+   }
+  },
+  "David": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif Hebrew"
+    ]
+   }
+  },
+  "Narkisim": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif Hebrew"
+    ]
+   }
+  },
+  "Frank Ruehl": {
+   "cls": "serif",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Serif Hebrew"
+    ]
+   }
+  },
+  "Miriam": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Hebrew"
+    ]
+   }
+  },
+  "Arial Hebrew": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Hebrew"
+    ]
+   }
+  },
+  "Mangal": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Devanagari"
+    ]
+   }
+  },
+  "Aparajita": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Devanagari"
+    ]
+   }
+  },
+  "Kokila": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Devanagari"
+    ]
+   }
+  },
+  "Vrinda": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Bengali"
+    ]
+   }
+  },
+  "Shonar Bangla": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Bengali"
+    ]
+   }
+  },
+  "Leelawadee": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Thai"
+    ]
+   }
+  },
+  "Leelawadee UI": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Thai"
+    ]
+   }
+  },
+  "Tahoma Thai": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Thai"
+    ]
+   }
+  },
+  "Angsana New": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Thai"
+    ]
+   }
+  },
+  "Cordia New": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Thai"
+    ]
+   }
+  },
+  "Browallia New": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Thai"
+    ]
+   }
+  },
+  "Nirmala UI": {
+   "cls": "sans",
+   "width": 5,
+   "replace": {
+    "*": [
+     "Noto Sans Devanagari"
+    ]
+   }
+  }
+ }
+}

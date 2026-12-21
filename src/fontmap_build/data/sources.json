@@ -1,0 +1,23 @@
+{
+ "_about": "Откуда берутся шрифты пакета: пакеты Ubuntu 24.04 (noble) с закреплёнными версиями. Сборщик скачивает их apt-get download, распаковывает и берёт файлы по правилам include/exclude (регулярные выражения по имени файла). Новая версия шрифтов = поменять версии здесь и пересобрать.",
+ "distro": "ubuntu-24.04",
+ "packages": [
+  {"name": "fonts-noto-core", "version": "20201225-2"},
+  {"name": "fonts-noto-ui-core", "version": "20201225-2"},
+  {"name": "fonts-noto-mono", "version": "20201225-2"},
+  {"name": "fonts-noto-cjk", "version": "1:20230817+repack1-3"},
+  {"name": "fonts-noto-extra", "version": "20201225-2",
+   "include": ["^Noto(Sans|Serif)-(Light|Medium|SemiBold)(Italic)?\\.ttf$",
+               "^Noto(Sans|Serif)-(SemiCondensed|Condensed|ExtraCondensed)(Bold)?(Italic)?\\.ttf$"]},
+  {"name": "fonts-liberation", "version": "1:2.1.5-3"},
+  {"name": "fonts-liberation-sans-narrow", "version": "1:1.07.6-4"},
+  {"name": "fonts-croscore", "version": "20201225-2"},
+  {"name": "fonts-crosextra-carlito", "version": "20230309-2"},
+  {"name": "fonts-crosextra-caladea", "version": "20200211-2"},
+  {"name": "fonts-dejavu-core", "version": "2.37-8"},
+  {"name": "fonts-dejavu-extra", "version": "2.37-8"},
+  {"name": "fonts-dejavu-mono", "version": "2.37-8"}
+ ],
+ "exclude": ["(?i)(Display|Kufi|Nastaliq|Mono|Unjoined|Looped|Math)", "(?i)-(Thin|ExtraLight|Black|ExtraBold)"],
+ "keep": ["(?i)^NotoSansMono-", "(?i)^NotoNastaliqUrdu-", "(?i)^NotoKufiArabic-", "(?i)^NotoSansMonoCJK", "(?i)^DejaVuSansMono", "(?i)^LiberationMono-", "(?i)^Cousine-", "(?i)^NotoMono-"]
+}

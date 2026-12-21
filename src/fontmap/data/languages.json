@@ -1,0 +1,770 @@
+{
+ "_source": "Языки перевода Lingvanex (lingvanex.com/language-features, 109 языков). Список сверить с продакшн-сервером перевода: /api/get-languages; код языка — как у Lingvanex.",
+ "_ws": "Письменность fontmap — ключ шрифтов: Latn, Cyrl, Grek, Arab, Hebr, Deva, ..., Hans/Hant/Jpan/Kore — иероглифы по варианту (у одного знака разное начертание)",
+ "languages": {
+  "af": {
+   "name": "Afrikaans",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "af"
+  },
+  "sq": {
+   "name": "Albanian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sq"
+  },
+  "am": {
+   "name": "Amharic",
+   "ws": "Ethi",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "am"
+  },
+  "ar": {
+   "name": "Arabic",
+   "ws": "Arab",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "ar"
+  },
+  "hy": {
+   "name": "Armenian",
+   "ws": "Armn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "hy"
+  },
+  "az": {
+   "name": "Azerbaijani",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "az"
+  },
+  "eu": {
+   "name": "Basque",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "eu"
+  },
+  "be": {
+   "name": "Belarusian",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "be"
+  },
+  "bn": {
+   "name": "Bengali",
+   "ws": "Beng",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "bn"
+  },
+  "bs": {
+   "name": "Bosnian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "bs"
+  },
+  "bg": {
+   "name": "Bulgarian",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "bg"
+  },
+  "ca": {
+   "name": "Catalan",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ca"
+  },
+  "ceb": {
+   "name": "Cebuano",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ceb"
+  },
+  "ny": {
+   "name": "Chichewa",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ny"
+  },
+  "zh-Hans": {
+   "name": "Chinese (Simplified)",
+   "ws": "Hans",
+   "rtl": false,
+   "breaks": "cjk",
+   "icu": "zh_Hans"
+  },
+  "zh-Hant": {
+   "name": "Chinese (Traditional)",
+   "ws": "Hant",
+   "rtl": false,
+   "breaks": "cjk",
+   "icu": "zh_Hant"
+  },
+  "co": {
+   "name": "Corsican",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "co"
+  },
+  "hr": {
+   "name": "Croatian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "hr"
+  },
+  "cs": {
+   "name": "Czech",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "cs"
+  },
+  "da": {
+   "name": "Danish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "da"
+  },
+  "nl": {
+   "name": "Dutch",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "nl"
+  },
+  "en": {
+   "name": "English",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "en"
+  },
+  "eo": {
+   "name": "Esperanto",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "eo"
+  },
+  "et": {
+   "name": "Estonian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "et"
+  },
+  "tl": {
+   "name": "Filipino",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "fil"
+  },
+  "fi": {
+   "name": "Finnish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "fi"
+  },
+  "fr": {
+   "name": "French",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "fr"
+  },
+  "fy": {
+   "name": "Frisian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "fy"
+  },
+  "gl": {
+   "name": "Galician",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "gl"
+  },
+  "ka": {
+   "name": "Georgian",
+   "ws": "Geor",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ka"
+  },
+  "de": {
+   "name": "German",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "de"
+  },
+  "el": {
+   "name": "Greek",
+   "ws": "Grek",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "el"
+  },
+  "gu": {
+   "name": "Gujarati",
+   "ws": "Gujr",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "gu"
+  },
+  "ht": {
+   "name": "Haitian Creole",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ht"
+  },
+  "ha": {
+   "name": "Hausa",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ha"
+  },
+  "haw": {
+   "name": "Hawaiian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "haw"
+  },
+  "he": {
+   "name": "Hebrew",
+   "ws": "Hebr",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "he"
+  },
+  "hi": {
+   "name": "Hindi",
+   "ws": "Deva",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "hi"
+  },
+  "hmn": {
+   "name": "Hmong",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "hmn"
+  },
+  "hu": {
+   "name": "Hungarian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "hu"
+  },
+  "is": {
+   "name": "Icelandic",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "is"
+  },
+  "ig": {
+   "name": "Igbo",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ig"
+  },
+  "id": {
+   "name": "Indonesian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "id"
+  },
+  "ga": {
+   "name": "Irish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ga"
+  },
+  "it": {
+   "name": "Italian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "it"
+  },
+  "ja": {
+   "name": "Japanese",
+   "ws": "Jpan",
+   "rtl": false,
+   "breaks": "cjk",
+   "icu": "ja"
+  },
+  "jv": {
+   "name": "Javanese",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "jv"
+  },
+  "kn": {
+   "name": "Kannada",
+   "ws": "Knda",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "kn"
+  },
+  "kk": {
+   "name": "Kazakh",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "kk"
+  },
+  "km": {
+   "name": "Khmer",
+   "ws": "Khmr",
+   "rtl": false,
+   "breaks": "dict",
+   "icu": "km"
+  },
+  "rw": {
+   "name": "Kinyarwanda",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "rw"
+  },
+  "ko": {
+   "name": "Korean",
+   "ws": "Kore",
+   "rtl": false,
+   "breaks": "keep-all",
+   "icu": "ko"
+  },
+  "ku": {
+   "name": "Kurdish (Kurmanji)",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ku"
+  },
+  "ky": {
+   "name": "Kyrgyz",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ky"
+  },
+  "lo": {
+   "name": "Lao",
+   "ws": "Laoo",
+   "rtl": false,
+   "breaks": "dict",
+   "icu": "lo"
+  },
+  "la": {
+   "name": "Latin",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "la"
+  },
+  "lv": {
+   "name": "Latvian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "lv"
+  },
+  "lt": {
+   "name": "Lithuanian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "lt"
+  },
+  "lb": {
+   "name": "Luxembourgish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "lb"
+  },
+  "mk": {
+   "name": "Macedonian",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "mk"
+  },
+  "mg": {
+   "name": "Malagasy",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "mg"
+  },
+  "ms": {
+   "name": "Malay",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ms"
+  },
+  "ml": {
+   "name": "Malayalam",
+   "ws": "Mlym",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ml"
+  },
+  "mt": {
+   "name": "Maltese",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "mt"
+  },
+  "mi": {
+   "name": "Maori",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "mi"
+  },
+  "mr": {
+   "name": "Marathi",
+   "ws": "Deva",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "mr"
+  },
+  "mn": {
+   "name": "Mongolian",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "mn"
+  },
+  "my": {
+   "name": "Myanmar",
+   "ws": "Mymr",
+   "rtl": false,
+   "breaks": "dict",
+   "icu": "my"
+  },
+  "ne": {
+   "name": "Nepali",
+   "ws": "Deva",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ne"
+  },
+  "no": {
+   "name": "Norwegian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "nb"
+  },
+  "or": {
+   "name": "Odia",
+   "ws": "Orya",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "or"
+  },
+  "ps": {
+   "name": "Pashto",
+   "ws": "Arab",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "ps"
+  },
+  "fa": {
+   "name": "Persian",
+   "ws": "Arab",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "fa"
+  },
+  "pl": {
+   "name": "Polish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "pl"
+  },
+  "pt": {
+   "name": "Portuguese",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "pt"
+  },
+  "pa": {
+   "name": "Punjabi",
+   "ws": "Guru",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "pa"
+  },
+  "ro": {
+   "name": "Romanian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ro"
+  },
+  "ru": {
+   "name": "Russian",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ru"
+  },
+  "sm": {
+   "name": "Samoan",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sm"
+  },
+  "gd": {
+   "name": "Scottish Gaelic",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "gd"
+  },
+  "sr": {
+   "name": "Serbian (Cyrillic)",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sr"
+  },
+  "st": {
+   "name": "Sesotho",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "st"
+  },
+  "sn": {
+   "name": "Shona",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sn"
+  },
+  "sd": {
+   "name": "Sindhi",
+   "ws": "Arab",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "sd"
+  },
+  "si": {
+   "name": "Sinhala",
+   "ws": "Sinh",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "si"
+  },
+  "sk": {
+   "name": "Slovak",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sk"
+  },
+  "sl": {
+   "name": "Slovenian",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sl"
+  },
+  "so": {
+   "name": "Somali",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "so"
+  },
+  "es": {
+   "name": "Spanish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "es"
+  },
+  "su": {
+   "name": "Sundanese",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "su"
+  },
+  "sw": {
+   "name": "Swahili",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sw"
+  },
+  "sv": {
+   "name": "Swedish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "sv"
+  },
+  "tg": {
+   "name": "Tajik",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "tg"
+  },
+  "ta": {
+   "name": "Tamil",
+   "ws": "Taml",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "ta"
+  },
+  "tt": {
+   "name": "Tatar",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "tt"
+  },
+  "te": {
+   "name": "Telugu",
+   "ws": "Telu",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "te"
+  },
+  "th": {
+   "name": "Thai",
+   "ws": "Thai",
+   "rtl": false,
+   "breaks": "dict",
+   "icu": "th"
+  },
+  "tr": {
+   "name": "Turkish",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "tr"
+  },
+  "tk": {
+   "name": "Turkmen",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "tk"
+  },
+  "uk": {
+   "name": "Ukrainian",
+   "ws": "Cyrl",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "uk"
+  },
+  "ur": {
+   "name": "Urdu",
+   "ws": "Arab",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "ur"
+  },
+  "ug": {
+   "name": "Uyghur",
+   "ws": "Arab",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "ug"
+  },
+  "uz": {
+   "name": "Uzbek",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "uz"
+  },
+  "vi": {
+   "name": "Vietnamese",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "vi"
+  },
+  "cy": {
+   "name": "Welsh",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "cy"
+  },
+  "xh": {
+   "name": "Xhosa",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "xh"
+  },
+  "yi": {
+   "name": "Yiddish",
+   "ws": "Hebr",
+   "rtl": true,
+   "breaks": "space",
+   "icu": "yi"
+  },
+  "yo": {
+   "name": "Yoruba",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "yo"
+  },
+  "zu": {
+   "name": "Zulu",
+   "ws": "Latn",
+   "rtl": false,
+   "breaks": "space",
+   "icu": "zu"
+  }
+ },
+ "_breaks": "breaks: space — переносы по правилам Unicode (ICU); dict — по словарю (тайский, лаосский, кхмерский, бирманский); cjk — между иероглифами; keep-all — только между словами, не между слогами (корейский: так переносит LibreOffice)"
+}

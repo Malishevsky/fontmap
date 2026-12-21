@@ -1,0 +1,11 @@
+#!/bin/sh
+# После установки шрифтов fontmap: обновить кэш fontconfig и, если это Collabora, её шаблон jail.
+set -e
+mkdir -p /var/cache/fontmap
+fc-cache -f /usr/share/fonts/truetype/fontmap >/dev/null 2>&1 || true
+FONTCONFIG_FILE=/usr/share/fontmap/fonts.conf fc-cache -f >/dev/null 2>&1 || true
+# Collabora Online рендерит документы в отдельной копии системы и берёт шрифты из её шаблона
+if command -v coolconfig >/dev/null 2>&1; then
+    coolconfig update-system-template >/dev/null 2>&1 || echo "fontmap-fonts: не удалось обновить шаблон Collabora, запустите coolconfig update-system-template" >&2
+fi
+exit 0
