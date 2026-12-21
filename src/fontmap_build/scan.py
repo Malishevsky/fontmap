@@ -13,6 +13,9 @@ from fontmap.scripts import language_chars, ws_of_language
 from .paths import BuildPaths, read_json
 
 LOG = logging.getLogger("fontmap.build")
+# PANOSE bSerifStyle: 2..10 — засечки разных видов, 11..13 — рубленые
+PANOSE_SERIF, PANOSE_SANS = range(2, 11), (11, 12, 13)
+MIN_COVERAGE = 0.5  # язык покрыт, если в шрифте есть хотя бы половина его букв
 # покрытие языка считается полным с этого уровня: в образцах бывают редкие знаки (кавычки, тире другой формы)
 FULL_COVERAGE = 0.995
 
@@ -40,7 +43,7 @@ def _cls(family: str, font: TTFont) -> str:
         return "sans"
     os2 = font["OS/2"]
     serif_style = getattr(os2.panose, "bSerifStyle", 0)
-    return "sans" if serif_style in (11, 12, 13) else "serif" if 2 <= serif_style <= 10 else "sans"
+    return "sans" if serif_style in PANOSE_SANS else "serif" if serif_style in PANOSE_SERIF else "sans"
 
 
 def _face(font: TTFont, file: str, index: int, digest: str, samples: dict[str, set[str]]) -> dict:
@@ -63,7 +66,7 @@ def _face(font: TTFont, file: str, index: int, digest: str, samples: dict[str, s
     for lang, chars in samples.items():
         covered = sum(1 for c in chars if ord(c) in cmap)
         share = covered / len(chars)
-        if share >= 0.5:
+        if share >= MIN_COVERAGE:
             coverage[lang] = round(share, 4)
     return {
         "id": f"{file}#{index}" if index else file,

@@ -38,6 +38,8 @@ SIZE = 12.0  # кегль образцов, пт
 COLUMN = 256.0  # ширина колонки абзацев, пт (ровно 5120 twip)
 # Проверка на других кеглях и ширинах: (кегль, колонка) и сколько абзацев на каждый вариант.
 # Поправки считаются по основному варианту, а эти абзацы показывают, переносится ли модель на другие размеры.
+MIN_PARA_CHARS = 40  # абзац короче — не абзац для проверки переносов
+COUNTRY_LEN, SCRIPT_LEN = 2, 4  # части локали ICU: страна (RU) и письменность (Hant)
 VARIANTS = ((9.0, 180.0), (10.5, 400.0))
 VARIANT_PARAS = 4
 MARGIN = 28.0
@@ -108,7 +110,7 @@ def plan(faces: list[dict], samples: dict) -> list[Job]:
             limit = PROBE_CHARS // 2 if ws in CJK_WS else PROBE_CHARS
             for lang in langs:
                 paras = [_only_ws(p, ws) for p in samples[lang]["paras"]]
-                paras = [p for p in paras if len(p) >= 40]
+                paras = [p for p in paras if len(p) >= MIN_PARA_CHARS]
                 for p in paras[:per_lang]:
                     job.paras.append((lang, _cut(p, lang, PARA_CHARS), SIZE, COLUMN))
                 spare.extend((lang, p) for p in paras[per_lang:] or paras)
@@ -123,8 +125,8 @@ def plan(faces: list[dict], samples: dict) -> list[Job]:
 def _lang_attrs(lang: str, slot: str) -> str:
     code = languages()[lang]["icu"].replace("_", "-").split("-")
     language = code[0]
-    country = code[1] if len(code) > 1 and len(code[1]) == 2 else None
-    script = code[1] if len(code) > 1 and len(code[1]) == 4 else None
+    country = code[1] if len(code) > 1 and len(code[1]) == COUNTRY_LEN else None
+    script = code[1] if len(code) > 1 and len(code[1]) == SCRIPT_LEN else None
     suffix = {"western": "", "asian": "-asian", "complex": "-complex"}[slot]
     prefix = "fo:" if slot == "western" else "style:"
     attrs = f'{prefix}language{suffix}="{language}"'

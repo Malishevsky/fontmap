@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 PACKAGE_DATA = Path(__file__).resolve().parent / "data"
 RUNTIME_DATA = Path(__file__).resolve().parents[1] / "fontmap" / "data"
@@ -63,5 +64,5 @@ class BuildPaths:
         return RUNTIME_DATA / "pack.json"
 
 
-def read_json(path: Path):
+def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))

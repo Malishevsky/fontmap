@@ -65,24 +65,24 @@ def best_style(faces: Iterable[Face], weight: int, italic: bool, width: int, pre
     faces = list(faces)
     if not faces:
         return None
-    return min(faces, key=lambda f: (style_distance(f, weight, italic, width, prefer), f.id))
+    return min(faces, key=lambda face: (style_distance(face, weight, italic, width, prefer), face.face_id))
 
 
 def compare_widths(profile: Profile, face: Face) -> tuple[float, float, int] | None:
     """Отношение ширин замены к оригиналу на общих знаках: (масштаб, разброс, число знаков)."""
     logs: list[tuple[float, float]] = []
-    for ch, w_pdf in profile.widths.items():
-        w_face = face.widths.get(ch)
-        if not w_pdf or not w_face or ch.isspace():
+    for char, w_pdf in profile.widths.items():
+        w_face = face.widths.get(char)
+        if not w_pdf or not w_face or char.isspace():
             continue
-        weight = float(profile.counts.get(ch, 1)) if profile.counts else 1.0
-        if ch.isalpha():
+        weight = float(profile.counts.get(char, 1)) if profile.counts else 1.0
+        if char.isalpha():
             weight *= 2.0  # буквы важнее знаков препинания: их больше в тексте
         logs.append((math.log(w_face / w_pdf), weight))
     if len(logs) < MIN_COMMON:
         return None
     logs.sort()
-    total = sum(w for _, w in logs)
+    total = sum(weight for _, weight in logs)
     acc = 0.0
     median = logs[-1][0]
     for value, weight in logs:
@@ -90,12 +90,12 @@ def compare_widths(profile: Profile, face: Face) -> tuple[float, float, int] | N
         if acc >= total / 2:
             median = value
             break
-    spread = sum(abs(v - median) * w for v, w in logs) / total
+    spread = sum(abs(value - median) * weight for value, weight in logs) / total
     return math.exp(median), spread, len(logs)
 
 
 class Matcher:
-    def __init__(self, faces: list[Face], fallback: dict[str, dict[str, list[str]]], prefer: str = NARROWER):
+    def __init__(self, faces: list[Face], fallback: dict[str, dict[str, list[str]]], prefer: str = NARROWER) -> None:
         self.prefer = check_prefer(prefer)
         self.faces = faces
         self.fallback_table = fallback
@@ -106,16 +106,20 @@ class Matcher:
         self.known_index = {name_key(name): entry for name, entry in known().items()}
 
     # ---- шаг 1 и 2: по имени -------------------------------------------------------------
-    def _family(self, family: str, ws: str) -> list[Face]:
-        return [f for f in self.by_family.get(name_key(family), []) if f.ok_for(ws)]
+    def _family(self, family: str, script: str) -> list[Face]:
+        return [face for face in self.by_family.get(name_key(family), []) if face.ok_for(script)]
 
-    def by_name(self, name: str, ws: str, profile: Profile | None = None, prefer: str | None = None) -> Match | None:
+    def by_name(self, name: str, script: str, profile: Profile | None = None,
+                prefer: str | None = None) -> Match | None:
         prefer = check_prefer(prefer or self.prefer)
         parsed = parse_name(name)
-        weight, italic, width = (profile.style() if profile else (parsed.weight or 400, parsed.italic, parsed.width or 5))
+        if profile:
+            weight, italic, width = profile.style()
+        else:
+            weight, italic, width = parsed.weight or 400, parsed.italic, parsed.width or 5
         full_key = name_key(name.split("+", 1)[-1].split("-")[0].split(",")[0])
         for key in dict.fromkeys((full_key, parsed.key)):
-            faces = [f for f in self.by_family.get(key, []) if f.ok_for(ws)]
+            faces = [face for face in self.by_family.get(key, []) if face.ok_for(script)]
             if faces:
                 face = best_style(faces, weight, italic, width, prefer)
                 return self._with_widths(Match(face, "installed"), profile, prefer)
@@ -124,8 +128,8 @@ class Matcher:
             if entry is None:
                 continue
             width = width if (profile and profile.width) or parsed.width else entry.get("width", 5)
-            for family in entry["replace"].get(ws, []) + entry["replace"].get("*", []):
-                face = best_style(self._family(family, ws), weight, italic, width, prefer)
+            for family in entry["replace"].get(script, []) + entry["replace"].get("*", []):
+                face = best_style(self._family(family, script), weight, italic, width, prefer)
                 if face is None:
                     continue
                 match = self._with_widths(Match(face, "known"), profile, prefer)
@@ -154,13 +158,13 @@ class Matcher:
         return None
 
     # ---- шаг 3: по профилю ---------------------------------------------------------------
-    def by_profile(self, profile: Profile, ws: str, limit: int = 5, prefer: str | None = None) -> list[Match]:
+    def by_profile(self, profile: Profile, script: str, limit: int = 5, prefer: str | None = None) -> list[Match]:
         prefer = check_prefer(prefer or self.prefer)
         weight, italic, _width = profile.style()
         cls = profile.cls
         out = []
         for face in self.faces:
-            if not face.ok_for(ws):
+            if not face.ok_for(script):
                 continue
             cmp = compare_widths(profile, face)
             if cmp is None:
@@ -171,21 +175,21 @@ class Matcher:
                 score += 0.05
             score += abs(face.weight - weight) / 4000 + (0.03 if face.italic != italic else 0.0)
             out.append(Match(face, "profile", scale, spread, score))
-        out.sort(key=lambda m: (m.score, m.face.id))
+        out.sort(key=lambda match: (match.score, match.face.face_id))
         return out[:limit]
 
     # ---- шаг 4: последняя замена -----------------------------------------------------------
-    def fallback(self, ws: str, cls: str = "sans", weight: int = 400, italic: bool = False, width: int = 5,
+    def fallback(self, script: str, cls: str = "sans", weight: int = 400, italic: bool = False, width: int = 5,
                  prefer: str | None = None) -> Face:
         prefer = check_prefer(prefer or self.prefer)
-        table = self.fallback_table.get(ws) or self.fallback_table.get("*") or {}
-        for c in (cls, "sans", "serif", "mono"):
-            for family in table.get(c, []):
-                face = best_style(self._family(family, ws), weight, italic, width, prefer)
+        table = self.fallback_table.get(script) or self.fallback_table.get("*") or {}
+        for cls_name in (cls, "sans", "serif", "mono"):
+            for family in table.get(cls_name, []):
+                face = best_style(self._family(family, script), weight, italic, width, prefer)
                 if face is not None:
                     return face
-        candidates = [f for f in self.faces if f.ok_for(ws)]
+        candidates = [face for face in self.faces if face.ok_for(script)]
         face = best_style(candidates, weight, italic, width, prefer)
         if face is None:
-            raise LookupError(f"в пакете нет надёжного шрифта для письменности {ws}")
+            raise LookupError(f"в пакете нет надёжного шрифта для письменности {script}")
         return face

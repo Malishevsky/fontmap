@@ -10,14 +10,15 @@ import statistics
 from collections import Counter
 from datetime import UTC, datetime
 
-from fontmap.api import face_from_record, glyph_fallback_family
+from fontmap.api import STATS_FIELDS, face_from_record, glyph_fallback_family
 from fontmap.layout import Measurer, layout
-from fontmap.model import FontSet, WsStats
+from fontmap.model import Face, FontSet, WsStats
 from fontmap.profile import name_key
 from fontmap.scripts import ASIAN, COMPLEX, WESTERN, slot_of
 from fontmap.shaping import Shaper
 
 from . import __version__
+from .fetch import MANIFEST
 from .paths import BuildPaths, read_json
 from .render import COLUMN, SIZE, WESTERN_PS
 
@@ -29,6 +30,8 @@ MAX_SPREAD = 0.01  # разброс поправки ширины по проб�
 MIN_AGREE = 0.75  # доля абзацев, где прогноз числа строк совпал с LibreOffice
 MIN_SAMPLES = 3
 WEAK_SHARE = 0.002  # доля знаков в западном шрифте, с которой письменность считается «нейтральные — в западный»
+
+PACK_KEYS = {field: key for key, field in STATS_FIELDS.items()}
 
 
 def _read_raw(paths: BuildPaths) -> list[dict]:
@@ -92,13 +95,13 @@ def weak_western(records: list[dict], faces: dict[str, dict]) -> list[str]:
     return sorted(ws for ws, values in shares.items() if statistics.median(values) > WEAK_SHARE)
 
 
-def stats_for(rec: dict, face_rec: dict, shaper: Shaper, fallback_face, western_faces: dict,
+def stats_for(rec: dict, face_rec: dict, shaper: Shaper, fallback_face: tuple[Face, ...], western_faces: dict,
               weak: frozenset[str]) -> tuple[WsStats, dict]:
     """Замер одной пары (начертание, письменность) → WsStats и подробности для отчёта."""
     detail: dict = {"face": rec["face"], "ws": rec["ws"]}
     if "error" in rec:
         detail["error"] = rec["error"]
-        return WsStats(ok=False), detail
+        return WsStats(trusted=False), detail
     main, fonts = _main_font(rec)
     total = sum(fonts.values()) or 1
     addressed = main is not None and name_key(main) == name_key(face_rec["ps_name"])
@@ -110,7 +113,7 @@ def stats_for(rec: dict, face_rec: dict, shaper: Shaper, fallback_face, western_
         own_only = set(probe.get("fonts", {})) == {main}  # пробы с нейтральными знаками в западном шрифте не берём
         if not own_only or probe.get("lines") != 1 or not probe.get("width"):
             continue
-        em, _ = shaper.em(face, probe["text"], probe["lang"])
+        em, _ = shaper.em_width(face, probe["text"], probe["lang"])
         if em > 0:
             ratios.append(probe["width"] / (em * SIZE))
     k = statistics.median(ratios) if ratios else 1.0
@@ -148,8 +151,8 @@ def stats_for(rec: dict, face_rec: dict, shaper: Shaper, fallback_face, western_
                    "k": round(k, 5), "spread": round(spread, 5), "probes": len(ratios), "pitch": round(pitch, 4),
                    "agree": round(agree, 3), "line_diffs": diffs, "variant_diffs": variant_diffs,
                    "pitch_err": [round(x, 3) for x in pitch_err], "ok": ok})
-    stats = WsStats(k=round(k, 5), spread=round(spread, 5), pitch=round(pitch, 4), agree=round(agree, 3),
-                    fallback=fallback_share > 0, ok=ok, samples=len(ratios))
+    stats = WsStats(scale=round(k, 5), spread=round(spread, 5), pitch=round(pitch, 4), agree=round(agree, 3),
+                    fallback=fallback_share > 0, trusted=ok, samples=len(ratios))
     return stats, detail
 
 
@@ -175,8 +178,8 @@ def assemble(paths: BuildPaths, lo_version: str = "?") -> dict:
     face_recs = {f["id"]: f for f in read_json(paths.faces)}
     records = _read_raw(paths)
     files = read_json(paths.fonts_index)
-    manifest = read_json(paths.fonts / "fontmap-fonts.json")
-    shaper = Shaper(paths.fonts)
+    manifest = read_json(paths.fonts / MANIFEST)
+    shaper = Shaper({path.name: path for path in paths.fonts.iterdir() if path.is_file()})
     fallback_id = glyph_fallback(records, face_recs)
     fallback_face = glyph_fallback_family([face_from_record(f) for f in face_recs.values()], fallback_id)
     weak = weak_western(records, face_recs)
@@ -186,7 +189,9 @@ def assemble(paths: BuildPaths, lo_version: str = "?") -> dict:
     scripts: dict[str, dict] = {}
     for rec in records:
         stats, detail = stats_for(rec, face_recs[rec["face"]], shaper, fallback_face, western_faces, frozenset(weak))
-        scripts.setdefault(rec["face"], {})[rec["ws"]] = stats.__dict__
+        # в pack.json поля замера лежат под короткими ключами ("k", "ok") — см. STATS_FIELDS
+        record = {PACK_KEYS.get(key, key): value for key, value in stats.__dict__.items()}
+        scripts.setdefault(rec["face"], {})[rec["ws"]] = record
         details.append(detail)
     faces = []
     for fid, f in face_recs.items():
@@ -206,7 +211,8 @@ def assemble(paths: BuildPaths, lo_version: str = "?") -> dict:
         "glyph_fallback": fallback_id,
         "weak_western": weak,
         "fallback": _fallback_table(read_json(paths.fallback_prefs), faces),
-        "files": [{"file": f["file"], "sha256": f["sha256"], "size": f["size"]} for f in files],
+        # пакет и версия — чтобы по логу было видно, какой пакет шрифтов поставить
+        "files": [{key: f[key] for key in ("file", "sha256", "size", "package", "version")} for f in files],
         "faces": faces,
     }
     paths.pack.write_text(json.dumps(pack, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

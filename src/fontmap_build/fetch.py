@@ -10,11 +10,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from fontmap.api import MANIFEST
-
 from .paths import BuildPaths, read_json
 
 LOG = logging.getLogger("fontmap.build")
+MANIFEST = "fontmap-fonts.json"  # отпечаток набора шрифтов, кладётся рядом с ними
 FONT_EXT = (".ttf", ".otf", ".ttc")
 
 

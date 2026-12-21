@@ -14,7 +14,7 @@ dependencies = [
 pdf = ["pdfminer-six>=20240706"]
 
 [project.scripts]
-fontmap = "fontmap.cli:main"
+fontmap = "fontmap_build.query:main"
 fontmap-build = "fontmap_build.cli:main"
 
 [dependency-groups]
@@ -41,6 +41,45 @@ default-groups = ["build", "dev"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+
+[tool.ruff.lint]
+# E741 — однобуквенные имена l/O/I; N — именование; PLR2004 — магические числа в сравнениях;
+# C901 и PLR09 — сложность и размер функций; I — порядок импортов; PLC0415 — импорты внутри функций;
+# A — имена, затеняющие встроенные; ANN — аннотации типов; RUF100 — лишние noqa
+select = ["E", "F", "I", "N", "A", "E741", "PLR2004", "PLR0912", "PLR0913", "PLR0915", "C901", "PLC0415", "ANN",
+          "RUF100"]
+ignore = ["ANN401"]
+# noqa для правил, которые проверяют проекты, куда копируется модуль
+external = ["S", "BLE"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR2004", "ANN"]
+# сборщик: тяжёлые зависимости шагов импортируются по шагу; шаблоны ODT — длинные строки XML
+"src/fontmap_build/cli.py" = ["PLC0415"]
+"src/fontmap_build/render.py" = ["E501"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.pylint]
+max-args = 8
+max-branches = 14
+max-statements = 50
+
+# Имена короче трёх букв запрещены, кроме координат и счётчиков: uvx pylint src/fontmap
+[tool.pylint.main]
+disable = ["all"]
+enable = ["invalid-name"]
+good-names = ["i", "j", "_", "x", "y", "x0", "x1", "y0", "y1", "xs", "ys", "hs", "vs", "hy", "vx", "bg", "el"]
+variable-rgx = "[a-z_][a-z0-9_]{2,}$"
+argument-rgx = "[a-z_][a-z0-9_]{2,}$"
+attr-rgx = "[a-z_][a-z0-9_]{2,}$"
+function-rgx = "[a-z_][a-z0-9_]{2,}$"
+method-rgx = "[a-z_][a-z0-9_]{2,}$"
+inlinevar-rgx = "[a-z_][a-z0-9_]{2,}$"
+
+[tool.pylint.format]
+max-line-length = 200
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

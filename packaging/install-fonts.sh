@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Установка шрифтов fontmap без apt: то же, что делает deb-пакет fontmap-fonts.
 #   ./install-fonts.sh              — в /usr/share/fonts/truetype/fontmap (нужен root)
-#   ./install-fonts.sh /opt/fonts   — в свою папку; модулю тогда укажите FONTMAP_FONTS=/opt/fonts
+#   ./install-fonts.sh /opt/fonts   — в свою папку; модулю тогда передайте её: FontMap.load(fonts="/opt/fonts")
 set -euo pipefail
 cd "$(dirname "$0")"
 TARGET="${1:-/usr/share/fonts/truetype/fontmap}"

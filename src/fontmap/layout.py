@@ -3,11 +3,12 @@
 Модель: абзац с выключкой влево и без переносов по слогам. Строка заполняется жадно: очередной
 кусок между точками переноса (обычно слово с пробелом после него) встаёт в строку, если влезает;
 пробелы в конце строки не считаются. Слово длиннее строки рвётся по буквам. Ширина куска —
-HarfBuzz с поправкой k, измеренной в LibreOffice для этого начертания и письменности.
+HarfBuzz с поправкой scale (в pack.json — ключ "k"), измеренной в LibreOffice для этого начертания и письменности.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from functools import lru_cache
 
 from .linebreak import break_points, clusters
@@ -15,10 +16,12 @@ from .model import Face, FontSet, Layout, Line, Span
 from .scripts import ASIAN, runs
 from .shaping import Shaper
 
+ITALIC_MISMATCH = 300  # при выборе запасного начертания: не тот наклон — как три ступени насыщенности
 ITALIC_RESERVE = 12  # запас для курсива — высота строки / 12
 
 # Чем LibreOffice заменяет знак, которого нет в шрифте, не переходя на другой шрифт.
-SUBSTITUTE = {"\u2010": "-", "\u2011": "-", **{chr(c): " " for c in (*range(0x2000, 0x200B), 0x202F, 0x205F, 0x00A0)}}
+SUBSTITUTE = {"\u2010": "-", "\u2011": "-",
+              **{chr(code): " " for code in (*range(0x2000, 0x200B), 0x202F, 0x205F, 0x00A0)}}
 
 # Знаки, которые в китайском и японском LibreOffice разрешает «вывешивать» за край строки.
 HANGING = set("、。，．,.")
@@ -28,7 +31,7 @@ class Measurer:
     """Меряет куски текста одним набором шрифтов, кеглем и разрядкой."""
 
     def __init__(self, shaper: Shaper, fonts: FontSet | Face, size: float, lang: str | None, tracking: float = 0.0,
-                 fallback: Face | tuple[Face, ...] | None = None, weak_western: frozenset[str] = frozenset()):
+                 fallback: Face | tuple[Face, ...] | None = None, weak_western: frozenset[str] = frozenset()) -> None:
         self.shaper = shaper
         self.fonts = fonts if isinstance(fonts, FontSet) else FontSet(western=fonts)
         self.size = size
@@ -50,63 +53,67 @@ class Measurer:
         if self.shaper.covers(face, text):
             return [(face, text)]
         out: list[tuple[Face, str]] = []
-        for ch in text:
+        for char in text:
             use = face
-            if not self.shaper.covers(face, ch):
-                sub = SUBSTITUTE.get(ch)
+            if not self.shaper.covers(face, char):
+                sub = SUBSTITUTE.get(char)
                 if sub is not None and self.shaper.covers(face, sub):
-                    ch = sub
+                    char = sub
                 elif self.fallbacks:
                     use = self.fallback(face)
             if out and out[-1][0] is use:
-                out[-1] = (use, out[-1][1] + ch)
+                out[-1] = (use, out[-1][1] + char)
             else:
-                out.append((use, ch))
+                out.append((use, char))
         return out
 
     def _key(self) -> tuple:
-        f = self.fonts
-        return (f.western.id, f.asian.id if f.asian else None, f.complex.id if f.complex else None,
-                self.fallbacks[0].id if self.fallbacks else None, self.lang, self.weak_western)
+        fonts = self.fonts
+        return (fonts.western.face_id, fonts.asian.face_id if fonts.asian else None,
+                fonts.complex.face_id if fonts.complex else None,
+                self.fallbacks[0].face_id if self.fallbacks else None, self.lang, self.weak_western)
 
     def fallback(self, face: Face) -> Face:
-        hit = self._fallback_for.get(face.id)
+        hit = self._fallback_for.get(face.face_id)
         if hit is None:
-            hit = min(self.fallbacks, key=lambda f: (abs(f.weight - face.weight) + (300 if f.italic != face.italic else 0),
-                                                     f.id))
-            self._fallback_for[face.id] = hit
+            def distance(other: Face) -> tuple[int, str]:
+                italic_cost = ITALIC_MISMATCH if other.italic != face.italic else 0
+                return abs(other.weight - face.weight) + italic_cost, other.face_id
+
+            hit = min(self.fallbacks, key=distance)
+            self._fallback_for[face.face_id] = hit
         return hit
 
-    def em(self, text: str) -> tuple[float, int]:
-        """Ширина текста в долях кегля с поправками k и число кластеров; от кегля и разрядки не зависит."""
+    def em_width(self, text: str) -> tuple[float, int]:
+        """Ширина текста в долях кегля с поправками scale и число кластеров; от кегля и разрядки не зависит."""
         key = (self._key(), text)
         hit = self.shaper.measures.get(key)
         if hit is not None:
             return hit
         total = 0.0
-        n = 0
+        count = 0
         for run in runs(text, self.lang, self.weak_western):
-            face = self.fonts.face_for(run.ws)
+            face = self.fonts.face_for(run.script)
             for use, piece in self._pieces(face, text[run.start:run.end]):
-                em, n_clusters = self.shaper.em(use, piece, self.lang)
-                total += em * use.k(run.ws)
-                n += n_clusters
-        self.shaper.remember(key, (total, n))
-        return total, n
+                ems, n_clusters = self.shaper.em_width(use, piece, self.lang)
+                total += ems * use.scale(run.script)
+                count += n_clusters
+        self.shaper.remember(key, (total, count))
+        return total, count
 
     def width(self, text: str) -> float:
         """Ширина текста в пунктах."""
         if not text:
             return 0.0
-        em, n = self.em(text)
-        return (em + self.tracking * n) * self.size
+        ems, count = self.em_width(text)
+        return (ems + self.tracking * count) * self.size
 
     def pitch(self, text: str, spacing: float = 1.0) -> float:
         """Шаг строки: по самому высокому шрифту в строке, умноженный на межстрочный интервал."""
         best = 0.0
         for run in runs(text, self.lang, self.weak_western) or []:
-            face = self.fonts.face_for(run.ws)
-            best = max(best, face.pitch(run.ws))
+            face = self.fonts.face_for(run.script)
+            best = max(best, face.pitch(run.script))
         if best == 0.0:
             best = self.fonts.western.pitch("Latn")
         return best * self.size * spacing
@@ -114,23 +121,24 @@ class Measurer:
     def italic_reserve(self, text: str) -> float:
         """Запас в конце строки для курсива: LibreOffice оставляет 1/12 высоты строки шрифта под наклон
         последней буквы (замерено: объясняет все решения о переносе, кроме одного из 10 тысяч)."""
-        return max((r for _, _, r in self.italic_runs(text)), default=0.0)
+        return max((reserve for _, _, reserve in self.italic_runs(text)), default=0.0)
 
     def italic_runs(self, text: str) -> list[tuple[int, int, float]]:
         """Куски текста курсивным шрифтом и запас для каждого: (начало, конец, запас)."""
         if self._italic is None:
-            self._italic = any(f is not None and f.italic for f in (self.fonts.western, self.fonts.asian, self.fonts.complex))
+            slots = (self.fonts.western, self.fonts.asian, self.fonts.complex)
+            self._italic = any(face is not None and face.italic for face in slots)
         if not self._italic:
             return []
         out = []
         for run in runs(text, self.lang, self.weak_western):
-            face = self.fonts.face_for(run.ws)
+            face = self.fonts.face_for(run.script)
             if face.italic:
-                out.append((run.start, run.end, face.pitch(run.ws) * self.size / ITALIC_RESERVE))
+                out.append((run.start, run.end, face.pitch(run.script) * self.size / ITALIC_RESERVE))
         return out
 
     def is_asian(self, text: str) -> bool:
-        return any(r.slot == ASIAN for r in runs(text, self.lang, self.weak_western))
+        return any(run.slot == ASIAN for run in runs(text, self.lang, self.weak_western))
 
     def bind(self, text: str) -> _Bound:
         return _Bound(self, text)
@@ -139,20 +147,20 @@ class Measurer:
 class _Bound:
     """Измерения по смещениям в тексте — общий вид для одного стиля и для блока из кусков."""
 
-    def __init__(self, measurer: Measurer, text: str):
-        self.m, self.text, self.lang = measurer, text, measurer.lang
+    def __init__(self, measurer: Measurer, text: str) -> None:
+        self.measurer, self.text, self.lang = measurer, text, measurer.lang
 
-    def width(self, a: int, b: int) -> float:
-        return self.m.width(self.text[a:b])
+    def width(self, start: int, end: int) -> float:
+        return self.measurer.width(self.text[start:end])
 
-    def pitch(self, a: int, b: int, spacing: float) -> float:
-        return self.m.pitch(self.text[a:b], spacing)
+    def pitch(self, start: int, end: int, spacing: float) -> float:
+        return self.measurer.pitch(self.text[start:end], spacing)
 
     def italic(self) -> list[tuple[int, int, float]]:
-        return self.m.italic_runs(self.text)
+        return self.measurer.italic_runs(self.text)
 
-    def is_asian(self, a: int, b: int) -> bool:
-        return self.m.is_asian(self.text[a:b])
+    def is_asian(self, start: int, end: int) -> bool:
+        return self.measurer.is_asian(self.text[start:end])
 
 
 class RichMeasurer:
@@ -162,7 +170,7 @@ class RichMeasurer:
     меряется двумя частями.
     """
 
-    def __init__(self, parts: list[tuple[Span, Measurer]], lang: str | None):
+    def __init__(self, parts: list[tuple[Span, Measurer]], lang: str | None) -> None:
         self.lang = lang
         self.text = "".join(span.text for span, _ in parts)
         self.parts: list[tuple[int, int, Measurer]] = []
@@ -176,26 +184,28 @@ class RichMeasurer:
             raise ValueError("текст не совпадает с текстом кусков блока")
         return self
 
-    def _over(self, a: int, b: int):
-        for s, e, m in self.parts:
-            if s < b and e > a:
-                yield m, self.text[max(a, s):min(b, e)]
+    def _over(self, start: int, end: int) -> Iterator[tuple[Measurer, str]]:
+        for part_start, part_end, measurer in self.parts:
+            if part_start < end and part_end > start:
+                yield measurer, self.text[max(start, part_start):min(end, part_end)]
 
-    def width(self, a: int, b: int) -> float:
-        return sum(m.width(piece) for m, piece in self._over(a, b))
+    def width(self, start: int, end: int) -> float:
+        return sum(measurer.width(piece) for measurer, piece in self._over(start, end))
 
-    def pitch(self, a: int, b: int, spacing: float) -> float:
-        found = [m.pitch(piece, spacing) for m, piece in self._over(a, b)]
+    def pitch(self, start: int, end: int, spacing: float) -> float:
+        found = [measurer.pitch(piece, spacing) for measurer, piece in self._over(start, end)]
         if found:
             return max(found)
-        part = next((m for s, e, m in self.parts if s <= a < e), self.parts[-1][2] if self.parts else None)
+        part = next((measurer for part_start, part_end, measurer in self.parts if part_start <= start < part_end),
+                    self.parts[-1][2] if self.parts else None)
         return part.pitch("", spacing) if part else 0.0
 
     def italic(self) -> list[tuple[int, int, float]]:
-        return [(s + x, s + y, r) for s, e, m in self.parts for x, y, r in m.italic_runs(self.text[s:e])]
+        return [(part_start + x, part_start + y, reserve) for part_start, part_end, measurer in self.parts
+                for x, y, reserve in measurer.italic_runs(self.text[part_start:part_end])]
 
-    def is_asian(self, a: int, b: int) -> bool:
-        return any(m.is_asian(piece) for m, piece in self._over(a, b))
+    def is_asian(self, start: int, end: int) -> bool:
+        return any(measurer.is_asian(piece) for measurer, piece in self._over(start, end))
 
 
 @lru_cache(maxsize=8192)
@@ -219,36 +229,38 @@ def _content_end(text: str, start: int, end: int) -> int:
 
 def layout(measurer: Measurer | RichMeasurer, text: str, width: float, spacing: float = 1.0) -> Layout:
     """Раскладывает текст по строкам в рамке шириной width пунктов."""
-    m = measurer.bind(text)
+    bound = measurer.bind(text)
     lines: list[Line] = []
     margin = 1.0
     start: int | None = None  # начало текущей строки
     end = 0  # конец текущей строки вместе с пробелами
 
-    def emit(a: int, b: int) -> None:
-        c = _content_end(text, a, b)
-        lines.append(Line(a, b, m.width(a, c), m.pitch(a, c if c > a else b, spacing)))
+    def emit(line_start: int, line_end: int) -> None:
+        content_end = _content_end(text, line_start, line_end)
+        lines.append(Line(line_start, line_end, bound.width(line_start, content_end),
+                          bound.pitch(line_start, content_end if content_end > line_start else line_end, spacing)))
 
-    italic = m.italic()  # разбор на письменности — один раз на весь текст
+    italic = bound.italic()  # разбор на письменности — один раз на весь текст
 
-    def limit(a: int, b: int) -> float:
+    def limit(line_start: int, line_end: int) -> float:
         """Ширина рамки за вычетом запаса для курсива; китайская запятая или точка в конце строки
         может висеть за краем."""
-        room = width - max((r for s, e, r in italic if s < b and e > a), default=0.0)
-        if b > a and text[b - 1] in HANGING and m.is_asian(a, b):
-            room += m.width(b - 1, b)
+        room = width - max((reserve for run_start, run_end, reserve in italic
+                            if run_start < line_end and run_end > line_start), default=0.0)
+        if line_end > line_start and text[line_end - 1] in HANGING and bound.is_asian(line_start, line_end):
+            room += bound.width(line_end - 1, line_end)
         return room
 
     acc = 0.0  # ширина строки до текущего слова, вместе с пробелами между словами
-    for seg_start, seg_end, hard in _segments(text, m.lang):
+    for seg_start, seg_end, hard in _segments(text, bound.lang):
         stop = _content_end(text, seg_start, seg_end)
-        content = m.width(seg_start, stop)  # слово без пробелов после него
-        full = content if stop == seg_end else m.width(seg_start, seg_end)
+        content = bound.width(seg_start, stop)  # слово без пробелов после него
+        full = content if stop == seg_end else bound.width(seg_start, seg_end)
         if start is None:
             start, acc = seg_start, 0.0
         if start == seg_start:  # первое слово строки встаёт всегда; шире строки — рвётся по буквам
-            start = _split_long(m, text, start, seg_end, width, emit)
-            acc = full if start == seg_start else m.width(start, seg_end)
+            start = _split_long(bound, text, start, seg_end, width, emit)
+            acc = full if start == seg_start else bound.width(start, seg_end)
             end = seg_end
         else:
             wide = acc + content
@@ -260,8 +272,8 @@ def layout(measurer: Measurer | RichMeasurer, text: str, width: float, spacing: 
             else:
                 margin = min(margin, (wide - room) / width)
                 emit(start, end)
-                start = _split_long(m, text, seg_start, seg_end, width, emit)
-                acc = full if start == seg_start else m.width(start, seg_end)
+                start = _split_long(bound, text, seg_start, seg_end, width, emit)
+                acc = full if start == seg_start else bound.width(start, seg_end)
                 end = seg_end
         if hard:
             emit(start, seg_end)
@@ -273,17 +285,18 @@ def layout(measurer: Measurer | RichMeasurer, text: str, width: float, spacing: 
     return Layout(text, lines, width, height, margin, overflow)
 
 
-def _split_long(m: _Bound | RichMeasurer, text: str, start: int, end: int, width: float, emit) -> int:
+def _split_long(measurer: _Bound | RichMeasurer, text: str, start: int, end: int, width: float,
+                emit: Callable[[int, int], None]) -> int:
     """Если слово text[start:end] шире строки, отдаёт полные строки по графемам; возвращает начало остатка."""
-    if m.width(start, _content_end(text, start, end)) <= width:
+    if measurer.width(start, _content_end(text, start, end)) <= width:
         return start
-    points = [start + p for p in clusters(text[start:end])][1:]
+    points = [start + point for point in clusters(text[start:end])][1:]
     line_start = start
     last = start
-    for p in points:
-        too_wide = p > line_start and m.width(line_start, _content_end(text, line_start, p)) > width
+    for point in points:
+        too_wide = point > line_start and measurer.width(line_start, _content_end(text, line_start, point)) > width
         if too_wide and last > line_start:
             emit(line_start, last)
             line_start = last
-        last = p
+        last = point
     return line_start

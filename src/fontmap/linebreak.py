@@ -14,6 +14,12 @@ import icu
 from .data import languages
 from .scripts import icu_locale
 
+BMP_LAST = 0xFFFF  # ICU считает позиции в UTF-16: знаки дальше занимают две
+# статус правила ICU для обязательного переноса (UBRK_LINE_HARD): 100..199
+HARD_BREAK_FIRST, HARD_BREAK_END = 100, 200
+# слоги хангыля, чамо и совместимые чамо
+HANGUL_RANGES = ((0xAC00, 0xD7A3), (0x1100, 0x11FF), (0x3130, 0x318F))
+
 _LOCK = threading.Lock()
 
 
@@ -29,26 +35,28 @@ def break_points(text: str, lang: str | None = None) -> list[tuple[int, bool]]:
     """
     if not text:
         return []
-    wide = any(ord(c) > 0xFFFF for c in text)
+    wide = any(ord(char) > BMP_LAST for char in text)
     with _LOCK:
-        it = _iterator(_break_locale(lang))
-        it.setText(text)
+        breaker = _iterator(_break_locale(lang))
+        breaker.setText(text)
         out = []
-        for pos in it:
-            status = it.getRuleStatus()
-            out.append((pos, 100 <= status < 200))
+        for pos in breaker:
+            status = breaker.getRuleStatus()
+            out.append((pos, HARD_BREAK_FIRST <= status < HARD_BREAK_END))
     if wide:  # ICU считает в UTF-16: знаки вне BMP занимают две позиции
         to_py = {}
         u16 = 0
-        for i, ch in enumerate(text):
+        for i, char in enumerate(text):
             to_py[u16] = i
-            u16 += 2 if ord(ch) > 0xFFFF else 1
+            u16 += 2 if ord(char) > BMP_LAST else 1
         to_py[u16] = len(text)
-        out = [(to_py[p], hard) for p, hard in out]
+        out = [(to_py[pos], hard) for pos, hard in out]
     # после «/» перед буквой или цифрой LibreOffice не переносит: «и/или», «makapahimulos/kagawasan»
-    out = [(p, hard) for p, hard in out if hard or p == len(text) or not (text[p - 1] == "/" and text[p].isalnum())]
+    out = [(pos, hard) for pos, hard in out
+           if hard or pos == len(text) or not (text[pos - 1] == "/" and text[pos].isalnum())]
     if _keep_all(lang):
-        out = [(p, hard) for p, hard in out if hard or p == len(text) or not (_hangul(text[p - 1]) and _hangul(text[p]))]
+        out = [(pos, hard) for pos, hard in out
+               if hard or pos == len(text) or not (_hangul(text[pos - 1]) and _hangul(text[pos]))]
     return out
 
 
@@ -66,22 +74,22 @@ def _keep_all(lang: str | None) -> bool:
     return bool(info and info.get("breaks") == "keep-all")
 
 
-def _hangul(ch: str) -> bool:
-    code = ord(ch)
-    return 0xAC00 <= code <= 0xD7A3 or 0x1100 <= code <= 0x11FF or 0x3130 <= code <= 0x318F
+def _hangul(char: str) -> bool:
+    code = ord(char)
+    return any(first <= code <= last for first, last in HANGUL_RANGES)
 
 
 def clusters(text: str) -> list[int]:
     """Границы графем (букв с диакритикой) — по ним рвётся слово, не влезающее в строку целиком."""
     with _LOCK:
-        it = icu.BreakIterator.createCharacterInstance(icu.Locale("en"))
-        it.setText(text)
-        points = list(it)
-    if any(ord(c) > 0xFFFF for c in text):
+        breaker = icu.BreakIterator.createCharacterInstance(icu.Locale("en"))
+        breaker.setText(text)
+        points = list(breaker)
+    if any(ord(char) > BMP_LAST for char in text):
         to_py, u16 = {}, 0
-        for i, ch in enumerate(text):
+        for i, char in enumerate(text):
             to_py[u16] = i
-            u16 += 2 if ord(ch) > 0xFFFF else 1
+            u16 += 2 if ord(char) > BMP_LAST else 1
         to_py[u16] = len(text)
-        points = [to_py[p] for p in points]
+        points = [to_py[pos] for pos in points]
     return points

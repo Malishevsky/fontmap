@@ -1,6 +1,25 @@
-"""Подбор и вёрстка на собранных данных (pack.json) и шрифтах пакета."""
+"""Подбор и вёрстка fontmap на замерах (data/pack.json) и шрифтах, на которых они сняты."""
 
-from fontmap import FontSet, Profile
+import os
+from pathlib import Path
+
+import pytest
+
+from fontmap import FontMap, FontSet, Profile, Span
+from fontmap.match import NEAREST, width_penalty, within_tolerance
+
+DEV_FONTS = Path(__file__).resolve().parents[1] / "build" / "fonts"
+
+
+@pytest.fixture(scope="module")
+def fm():
+    """Замеры и шрифты, на которых они сняты: FONTMAP_FONTS, build/fonts после fontmap-build fetch или системные
+    папки (deb-пакет); без нужных шрифтов — пропуск."""
+    fonts = os.environ.get("FONTMAP_FONTS") or (str(DEV_FONTS) if DEV_FONTS.is_dir() else None)
+    font_db = FontMap.load(fonts=fonts)
+    if font_db.problems:
+        pytest.skip(f"шрифты не совпадают с замерами ({len(font_db.problems)}): fontmap-build fetch или FONTMAP_FONTS")
+    return font_db
 
 
 def test_metric_compatible_known_replacement(fm):
@@ -71,7 +90,6 @@ def test_docx_slots(fm):
 
 def test_slightly_narrower_beats_slightly_wider(fm):
     """Две замены на 2 % от оригинала: узкая выигрывает, широкая даст лишние строки."""
-    from fontmap.match import width_penalty, within_tolerance
     assert width_penalty(0.98) < width_penalty(1.02)
     assert within_tolerance(0.975) and not within_tolerance(1.02)
     base = next(f for f in fm.faces if f.family == "Liberation Sans" and not f.bold and not f.italic)
@@ -79,12 +97,12 @@ def test_slightly_narrower_beats_slightly_wider(fm):
     wider = Profile(name="X", widths={c: w / 1.02 for c, w in base.widths.items()})  # оригинал уже на 2 %
     m_narrow = fm.by_profile(narrower, lang="en", limit=50)
     m_wide = fm.by_profile(wider, lang="en", limit=50)
-    score = lambda ms: next(m.score for m in ms if m.face.id == base.id)
+    def score(ms: list) -> float:
+        return next(m.score for m in ms if m.face.face_id == base.face_id)
     assert score(m_narrow) < score(m_wide)
 
 
 def test_nearest_mode_is_symmetric(fm):
-    from fontmap.match import NEAREST, width_penalty, within_tolerance
     assert abs(width_penalty(0.98, NEAREST) - width_penalty(1 / 0.98, NEAREST)) < 1e-9
     assert within_tolerance(1.02, NEAREST)
     base = next(f for f in fm.faces if f.family == "Liberation Sans" and not f.bold and not f.italic)
@@ -123,7 +141,6 @@ def test_italic_keeps_reserve_at_line_end(fm):
 
 
 def test_spans_of_one_style_match_plain_text(fm):
-    from fontmap import Span
     fonts = fm.resolve("Arial", lang="ru")
     text = "Никогда не запускайте насос всухую и без жидкости во всасывающей линии."
     spans = [Span(text[:20], fonts, 10), Span(text[20:], fonts, 10)]
@@ -132,7 +149,6 @@ def test_spans_of_one_style_match_plain_text(fm):
 
 
 def test_fit_spans_condenses_each_style_to_its_own_narrow_face(fm):
-    from fontmap import Span
     reg, bold, italic = (fm.resolve(n, lang="ru") for n in ("Arial", "Arial-BoldMT", "Arial-ItalicMT"))
     spans = [Span("Внимание: ", bold, 10), Span("никогда не запускайте ", reg, 10), Span("насос", italic, 10),
              Span(" всухую и без жидкости во всасывающей линии.", reg, 10)]

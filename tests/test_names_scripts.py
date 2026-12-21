@@ -35,7 +35,7 @@ def test_lingvanex_languages_have_script_and_locale():
 
 def test_runs_follow_libreoffice_slots():
     text = "Version 2.0 — نسخة جديدة (2024) и русский 日本語のテキスト"
-    got = [(r.ws, text[r.start:r.end]) for r in runs(text)]
+    got = [(r.script, text[r.start:r.end]) for r in runs(text)]
     assert got == [("Latn", "Version 2.0 — "), ("Arab", "نسخة جديدة (2024) "), ("Cyrl", "и русский "),
                    ("Jpan", "日本語のテキスト")]
     assert [slot_of(ws) for ws, _ in got] == ["western", "complex", "western", "asian"]

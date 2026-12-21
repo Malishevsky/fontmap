@@ -11,12 +11,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from pathlib import Path
 
-from .api import FontMap
+from fontmap import FontMap, FontSet
+from fontmap.pdf import profiles_from_pdf
+
+DEV_FONTS = Path(__file__).resolve().parents[2] / "build" / "fonts"  # шрифты после fontmap-build fetch
 
 
-def _fonts_line(fonts) -> str:
+def _fonts_line(fonts: FontSet) -> str:
     parts = [f"{slot}: {face}" for slot, face in fonts.slots().items() if face is not None]
     return "; ".join(parts)
 
@@ -24,7 +29,9 @@ def _fonts_line(fonts) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="fontmap", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--fonts", help="папка шрифтов (по умолчанию FONTMAP_FONTS или deb-пакет)")
+    default_fonts = os.environ.get("FONTMAP_FONTS") or (str(DEV_FONTS) if DEV_FONTS.is_dir() else None)
+    parser.add_argument("--fonts", default=default_fonts,
+                        help="папка шрифтов (по умолчанию FONTMAP_FONTS, build/fonts репозитория или системные папки)")
     parser.add_argument("--prefer", choices=["narrower", "nearest"], default="narrower",
                         help="замена при равной близости: чуть уже оригинала (по умолчанию) или просто ближайшая")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -48,11 +55,12 @@ def main(argv: list[str] | None = None) -> int:
     pdf.add_argument("--lang", default="en")
     args = parser.parse_args(argv)
 
-    fm = FontMap.load(fonts_dir=args.fonts, strict=False, prefer=args.prefer)
+    fm = FontMap.load(fonts=args.fonts, prefer=args.prefer)
     if args.cmd == "info":
-        ok = sum(1 for f in fm.faces for s in f.scripts.values() if s.ok)
+        ok = sum(1 for face in fm.faces for stats in face.scripts.values() if stats.trusted)
         measured = sum(len(f.scripts) for f in fm.faces)
-        print(json.dumps({"version": fm.version, "fonts_dir": str(fm.fonts_dir), "faces": len(fm.faces),
+        print(json.dumps({"version": fm.version, "fonts": args.fonts or "системные папки", "faces": len(fm.faces),
+                          "missing": len(fm.problems),
                           "measured": measured, "ok": ok, "env": fm.pack.get("env")}, ensure_ascii=False, indent=1))
     elif args.cmd == "check":
         problems = fm.check(deep=args.deep)
@@ -78,7 +86,6 @@ def main(argv: list[str] | None = None) -> int:
         if result.layout.borderline:
             print("  внимание: перенос на грани, LibreOffice может разложить иначе")
     elif args.cmd == "pdf":
-        from .pdf import profiles_from_pdf
         for name, profile in profiles_from_pdf(args.path).items():
             fonts = fm.resolve(profile=profile, lang=args.lang)
             print(f"{name}: {_fonts_line(fonts)}  [{', '.join(fonts.reasons.values())}]")

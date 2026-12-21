@@ -1,6 +1,6 @@
 {
  "_source": "Языки перевода Lingvanex (lingvanex.com/language-features, 109 языков). Список сверить с продакшн-сервером перевода: /api/get-languages; код языка — как у Lingvanex.",
- "_ws": "Письменность fontmap — ключ шрифтов: Latn, Cyrl, Grek, Arab, Hebr, Deva, ..., Hans/Hant/Jpan/Kore — иероглифы по варианту (у одного знака разное начертание)",
+ "_ws": "Письменность — ключ шрифтов: Latn, Cyrl, Grek, Arab, Hebr, Deva, ..., Hans/Hant/Jpan/Kore — иероглифы по варианту (у одного знака разное начертание)",
  "languages": {
   "af": {
    "name": "Afrikaans",

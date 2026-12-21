@@ -9,6 +9,7 @@ import tarfile
 from pathlib import Path
 
 from . import __version__
+from .fetch import MANIFEST
 from .paths import BuildPaths, read_json
 
 LOG = logging.getLogger("fontmap.build")
@@ -34,7 +35,7 @@ def _strict_conf(fonts_dir: str) -> str:
 
 
 def _copyrights(paths: BuildPaths, dest: Path) -> None:
-    """Лицензии шрифтов из исходных пакетов: OFL, Apache, Bitstream Vera — их нужно распространять вместе со шрифтами."""
+    """Лицензии шрифтов из исходных пакетов: OFL, Apache, Bitstream Vera — распространяются вместе со шрифтами."""
     dest.mkdir(parents=True, exist_ok=True)
     for package in read_json(paths.sources)["packages"]:
         src = paths.cache / "unpack" / package["name"] / "usr" / "share" / "doc" / package["name"] / "copyright"
@@ -51,7 +52,7 @@ def _stage(paths: BuildPaths, root: Path) -> None:
     share = root / SHARE_DIR
     share.mkdir(parents=True)
     (share / "fonts.conf").write_text(_strict_conf("/" + FONTS_DIR))
-    shutil.copy2(paths.fonts / "fontmap-fonts.json", share / "fontmap-fonts.json")
+    shutil.copy2(paths.fonts / MANIFEST, share / "fontmap-fonts.json")
     _copyrights(paths, root / "usr" / "share" / "doc" / PACKAGE)
 
 
@@ -62,7 +63,7 @@ def build_deb(paths: BuildPaths) -> Path:
     debian = stage / "DEBIAN"
     debian.mkdir()
     size_kb = sum(f.stat().st_size for f in stage.rglob("*") if f.is_file()) // 1024
-    manifest = read_json(paths.fonts / "fontmap-fonts.json")
+    manifest = read_json(paths.fonts / MANIFEST)
     (debian / "control").write_text(f"""Package: {PACKAGE}
 Version: {__version__}
 Architecture: all

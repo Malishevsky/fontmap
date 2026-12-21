@@ -33,5 +33,5 @@ def load_pack(path: Path | None = None) -> dict:
     """Собранный пакет: начертания с замерами LibreOffice, запасные шрифты, отметка окружения."""
     path = path or pack_path()
     if not path.exists():
-        raise FileNotFoundError(f"нет данных пакета {path}: соберите его командой fontmap-build all")
+        raise FileNotFoundError(f"нет замеров шрифтов {path}")
     return json.loads(path.read_text(encoding="utf-8"))

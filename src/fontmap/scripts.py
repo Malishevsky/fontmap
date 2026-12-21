@@ -1,6 +1,6 @@
 """Письменности: какой письменностью написан текст и в какой слот шрифта её кладёт LibreOffice.
 
-Письменность fontmap (ws) — ключ подбора шрифтов: Latn, Cyrl, Grek, Arab, Hebr, Deva, Thai, ...
+Письменность (ws) — ключ подбора шрифтов: Latn, Cyrl, Grek, Arab, Hebr, Deva, Thai, ...
 Иероглифы делятся по варианту: Hans, Hant, Jpan, Kore — у одного знака в них разное начертание,
 и шрифт выбирается по языку, а не по самому знаку.
 
@@ -31,11 +31,11 @@ _HAN = ("Hani", "Bopo")
 _NEUTRAL = ("Zyyy", "Zinh", "Zzzz")
 
 
-def slot_of(ws: str) -> str:
+def slot_of(script: str) -> str:
     """Слот шрифта LibreOffice для письменности: western, asian или complex."""
-    if ws in CJK_WS:
+    if script in CJK_WS:
         return ASIAN
-    if ws in COMPLEX_WS:
+    if script in COMPLEX_WS:
         return COMPLEX
     return WESTERN
 
@@ -44,7 +44,7 @@ def ws_of_language(lang: str) -> str:
     """Письменность языка перевода (код Lingvanex: en, ru, zh-Hans, ...)."""
     info = languages().get(lang) or languages().get(lang.split("-")[0])
     if info is None:
-        raise KeyError(f"нет языка {lang!r} в таблице языков fontmap")
+        raise KeyError(f"нет языка {lang!r} в таблице языков")
     return info["ws"]
 
 
@@ -61,15 +61,15 @@ def is_rtl(lang: str) -> bool:
 
 
 @lru_cache(maxsize=4096)
-def _icu_script(ch: str) -> str:
-    return icu.Script.getScript(ord(ch)).getShortName()
+def _icu_script(char: str) -> str:
+    return icu.Script.getScript(ord(char)).getShortName()
 
 
 def _cjk_variant(lang: str | None, has_kana: bool, has_hangul: bool) -> str:
     if lang:
-        ws = ws_of_language(lang) if (lang in languages() or lang.split("-")[0] in languages()) else None
-        if ws in CJK_WS:
-            return ws
+        script = ws_of_language(lang) if (lang in languages() or lang.split("-")[0] in languages()) else None
+        if script in CJK_WS:
+            return script
     if has_kana:
         return "Jpan"
     if has_hangul:
@@ -81,18 +81,18 @@ def _cjk_variant(lang: str | None, has_kana: bool, has_hangul: bool) -> str:
 class Run:
     """Кусок текста одной письменности: text[start:end]."""
 
-    ws: str
+    script: str
     start: int
     end: int
 
     @property
     def slot(self) -> str:
-        return slot_of(self.ws)
+        return slot_of(self.script)
 
 
-def char_ws(ch: str, cjk: str) -> str | None:
+def char_ws(char: str, cjk: str) -> str | None:
     """Письменность знака; None — нейтральный знак (пробел, цифра, знак препинания)."""
-    code = _icu_script(ch)
+    code = _icu_script(char)
     if code in _NEUTRAL:
         return None
     if code in _HAN or code in ("Hira", "Kana"):
@@ -108,9 +108,9 @@ WEAK_SPACES = False  # пробелы внутри текста таких пи�
 WEAK_LIMIT = 0x100  # в западный шрифт уходят только нейтральные знаки ASCII и Latin-1: «» · × цифры, ,.()
 
 
-def _goes_western(ch: str, current: str | None, weak_western: frozenset[str]) -> bool:
-    return (current in weak_western and ord(ch) < WEAK_LIMIT and _icu_script(ch) == "Zyyy"
-            and (WEAK_SPACES or not ch.isspace()))
+def _goes_western(char: str, current: str | None, weak_western: frozenset[str]) -> bool:
+    return (current in weak_western and ord(char) < WEAK_LIMIT and _icu_script(char) == "Zyyy"
+            and (WEAK_SPACES or not char.isspace()))
 
 
 @lru_cache(maxsize=32768)
@@ -127,8 +127,8 @@ def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = froz
     """
     if not text:
         return ()
-    has_kana = any(_icu_script(c) in ("Hira", "Kana") for c in text)
-    has_hangul = any(_icu_script(c) == "Hang" for c in text)
+    has_kana = any(_icu_script(char) in ("Hira", "Kana") for char in text)
+    has_hangul = any(_icu_script(char) == "Hang" for char in text)
     cjk = _cjk_variant(lang, has_kana, has_hangul)
     default = None
     if lang:
@@ -139,17 +139,17 @@ def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = froz
     out: list[Run] = []
     current: str | None = None
     start = 0
-    for i, ch in enumerate(text):
-        ws = char_ws(ch, cjk)
-        if ws is None and _goes_western(ch, current, weak_western):
-            ws = "Latn"
-        if ws is None or ws == current:
+    for i, char in enumerate(text):
+        script = char_ws(char, cjk)
+        if script is None and _goes_western(char, current, weak_western):
+            script = "Latn"
+        if script is None or script == current:
             continue
         if current is None:
-            current = ws
+            current = script
             continue
         out.append(Run(current, start, i))
-        current, start = ws, i
+        current, start = script, i
     out.append(Run(current or default or "Latn", start, len(text)))
     return tuple(out)
 
@@ -158,20 +158,20 @@ def scripts_of(text: str, lang: str | None = None) -> list[str]:
     """Письменности текста в порядке появления, без повторов."""
     seen: list[str] = []
     for run in runs(text, lang):
-        if run.ws not in seen:
-            seen.append(run.ws)
+        if run.script not in seen:
+            seen.append(run.script)
     return seen
 
 
 LETTER_CATEGORIES = ("Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Nd")
 
 
-def language_chars(text: str, ws: str | None = None) -> set[str]:
+def language_chars(text: str, script: str | None = None) -> set[str]:
     """Знаки, по которым проверяется покрытие языка шрифтом: буквы, диакритика и цифры.
 
-    С ws — только знаки этой письменности: латинские вставки в кхмерском тексте идут в западный
+    Со script — только знаки этой письменности: латинские вставки в кхмерском тексте идут в западный
     шрифт, и от шрифта письменности их не требуют.
     """
-    cjk = ws if ws in CJK_WS else "Hans"
-    return {c for c in text if unicodedata.category(c) in LETTER_CATEGORIES
-            and (ws is None or char_ws(c, cjk) == ws)}
+    cjk = script if script in CJK_WS else "Hans"
+    return {char for char in text if unicodedata.category(char) in LETTER_CATEGORIES
+            and (script is None or char_ws(char, cjk) == script)}

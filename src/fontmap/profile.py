@@ -10,11 +10,17 @@ import re
 from dataclasses import dataclass, field
 
 # Знаки, ширины которых сборщик сохраняет для каждого начертания: по ним сравниваются профили.
+GREEK_RESERVED = 0x3A2  # пустая позиция в блоке греческих заглавных
+MIN_FAMILY = 2  # имя семейства короче этого после отрезания хвоста — не семейство
+ITALIC_ANGLE = 3  # наклон /ItalicAngle больше этого, градусов, — курсив
+# /StemV меньше границы → насыщенность
+STEM_WEIGHTS = ((60, 300), (110, 400), (140, 600))
+
 PROFILE_CHARS = "".join(
-    [chr(c) for c in range(0x20, 0x7F)]
-    + [chr(c) for c in range(0xA0, 0x100)]
-    + [chr(c) for c in range(0x410, 0x450)] + ["Ё", "ё"]
-    + [chr(c) for c in range(0x391, 0x3CA) if c != 0x3A2]
+    [chr(code) for code in range(0x20, 0x7F)]
+    + [chr(code) for code in range(0xA0, 0x100)]
+    + [chr(code) for code in range(0x410, 0x450)] + ["Ё", "ё"]
+    + [chr(code) for code in range(0x391, 0x3CA) if code != GREEK_RESERVED]
 )
 
 _SUBSET = re.compile(r"^[A-Z]{6}\+")
@@ -67,17 +73,19 @@ def parse_name(raw: str) -> ParsedName:
         style = words.pop() + " " + style
     family = " ".join(words)
     for tail in _DROP_TAIL:  # TimesNewRomanPSMT, ArialMT
-        if family.lower().endswith(tail) and len(family) > len(tail) + 2:
+        if family.lower().endswith(tail) and len(family) > len(tail) + MIN_FAMILY:
             family = family[: -len(tail)]
             break
-    while (m := _GLUED_STYLE.search(family)) and len(family) - len(m.group()) >= 3:  # ArialBold, CalibriBoldItalic
-        style = m.group() + style
-        family = family[: m.start()]
+    while (glued := _GLUED_STYLE.search(family)) and len(family) - len(glued.group()) >= MIN_FAMILY + 1:  # ArialBold
+        style = glued.group() + style
+        family = family[: glued.start()]
     style_key = name_key(style)
-    weight = next((v for t, v in sorted(_STYLE_WORDS.items(), key=lambda kv: -len(kv[0])) if t in style_key), None)
+    weight = next((value for word, value in sorted(_STYLE_WORDS.items(), key=lambda kv: -len(kv[0]))
+                   if word in style_key), None)
     italic = "italic" in style_key or "oblique" in style_key or style_key.endswith("it")
     width_key = style_key + name_key(family)
-    width = next((v for t, v in sorted(_WIDTH_WORDS.items(), key=lambda kv: -len(kv[0])) if t in width_key), None)
+    width = next((value for word, value in sorted(_WIDTH_WORDS.items(), key=lambda kv: -len(kv[0]))
+                  if word in width_key), None)
     return ParsedName(family, weight, italic, width)
 
 
@@ -122,7 +130,8 @@ class Profile:
         return weight, bool(italic), width
 
     @classmethod
-    def from_descriptor(cls, name: str, widths: dict[str, float], flags: int = 0, stem_v: float | None = None,
+    def from_descriptor(cls, name: str, widths: dict[str, float],  # noqa: PLR0913 — поля /FontDescriptor
+                        flags: int = 0, stem_v: float | None = None,
                         font_weight: float | None = None, italic_angle: float = 0.0,
                         x_height: float | None = None, cap_height: float | None = None,
                         counts: dict[str, int] | None = None) -> Profile:
@@ -130,7 +139,7 @@ class Profile:
         weight = int(font_weight) if font_weight else _weight_from_stem(stem_v)
         return cls(name=name, widths=dict(widths), counts=dict(counts or {}),
                    serif=bool(flags & 2) if flags else None, fixed=bool(flags & 1) if flags else None,
-                   italic=bool(flags & 64) or abs(italic_angle) > 3 if flags or italic_angle else None,
+                   italic=bool(flags & 64) or abs(italic_angle) > ITALIC_ANGLE if flags or italic_angle else None,
                    weight=weight, x_height=x_height, cap_height=cap_height)
 
 
@@ -138,10 +147,4 @@ def _weight_from_stem(stem_v: float | None) -> int | None:
     """Насыщенность по толщине основного штриха /StemV (приблизительно, для шрифтов без /FontWeight)."""
     if not stem_v:
         return None
-    if stem_v < 60:
-        return 300
-    if stem_v < 110:
-        return 400
-    if stem_v < 140:
-        return 600
-    return 700
+    return next((weight for limit, weight in STEM_WEIGHTS if stem_v < limit), 700)

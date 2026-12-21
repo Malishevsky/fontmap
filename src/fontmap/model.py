@@ -11,21 +11,23 @@ from .scripts import ASIAN, COMPLEX, WESTERN, slot_of
 class WsStats:
     """Замер LibreOffice для начертания на одной письменности.
 
-    k        — во сколько раз ширина в LibreOffice больше ширины HarfBuzz (обычно 1.000 ± 0.003);
-    spread   — разброс k по образцам: чем меньше, тем точнее прогноз;
+    scale    — во сколько раз ширина в LibreOffice больше ширины HarfBuzz (обычно 1.000 ± 0.003);
+    spread   — разброс scale по образцам: чем меньше, тем точнее прогноз;
     pitch    — шаг строк при одинарном интервале в долях кегля;
     agree    — доля абзацев, где прогноз числа строк совпал с LibreOffice;
     fallback — LibreOffice брал часть знаков из другого шрифта;
-    ok       — начертанию можно доверять на этой письменности: LibreOffice нашёл его по имени,
+    trusted  — начертанию можно доверять на этой письменности: LibreOffice нашёл его по имени,
                не подставлял другие шрифты, ширины и переносы совпали.
+
+    В pack.json поля scale и trusted записаны под ключами "k" и "ok" (см. api.stats_from_record).
     """
 
-    k: float = 1.0
+    scale: float = 1.0
     spread: float = 0.0
     pitch: float = 1.2
     agree: float = 1.0
     fallback: bool = False
-    ok: bool = True
+    trusted: bool = True
     samples: int = 0
 
 
@@ -33,7 +35,7 @@ class WsStats:
 class Face:
     """Одно начертание из пакета шрифтов."""
 
-    id: str
+    face_id: str
     file: str
     index: int
     ps_name: str
@@ -49,22 +51,22 @@ class Face:
     widths: dict[str, float] = field(default_factory=dict, compare=False, hash=False, repr=False)
     full: frozenset[str] = field(default_factory=frozenset, compare=False, hash=False, repr=False)
 
-    def stats(self, ws: str) -> WsStats | None:
-        return self.scripts.get(ws)
+    def stats(self, script: str) -> WsStats | None:
+        return self.scripts.get(script)
 
-    def ok_for(self, ws: str) -> bool:
-        stats = self.scripts.get(ws)
-        return bool(stats and stats.ok)
+    def ok_for(self, script: str) -> bool:
+        stats = self.scripts.get(script)
+        return bool(stats and stats.trusted)
 
-    def k(self, ws: str) -> float:
-        stats = self.scripts.get(ws)
-        return stats.k if stats else 1.0
+    def scale(self, script: str) -> float:
+        stats = self.scripts.get(script)
+        return stats.scale if stats else 1.0
 
-    def pitch(self, ws: str) -> float:
-        stats = self.scripts.get(ws)
+    def pitch(self, script: str) -> float:
+        stats = self.scripts.get(script)
         if stats:
             return stats.pitch
-        known = [s.pitch for s in self.scripts.values()]
+        known = [entry.pitch for entry in self.scripts.values()]
         return max(known) if known else 1.2
 
     def docx(self) -> dict:
@@ -72,7 +74,7 @@ class Face:
         return {"family": self.family, "bold": self.bold, "italic": self.italic}
 
     def __str__(self) -> str:
-        style = " ".join(x for x, on in (("Bold", self.bold), ("Italic", self.italic)) if on) or "Regular"
+        style = " ".join(x for x, enabled in (("Bold", self.bold), ("Italic", self.italic)) if enabled) or "Regular"
         return f"{self.family} {style}"
 
 
@@ -90,8 +92,8 @@ class FontSet:
     complex: Face | None = None
     reasons: dict[str, str] = field(default_factory=dict, compare=False, hash=False)
 
-    def face_for(self, ws: str) -> Face:
-        slot = slot_of(ws)
+    def face_for(self, script: str) -> Face:
+        slot = slot_of(script)
         if slot == ASIAN and self.asian is not None:
             return self.asian
         if slot == COMPLEX and self.complex is not None:
