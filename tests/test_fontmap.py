@@ -185,3 +185,10 @@ def test_fit_group_uses_one_setting_for_all(fm):
 def test_family_with_style_word_in_its_name(fm, name, family, bold):
     face = fm.resolve(name).western
     assert (face.family, face.bold) == (family, bold)
+
+
+def test_script_without_measured_font_does_not_fail(fm):
+    """Готские буквы в английской статье: шрифта письменности в замерах нет — подбор не падает."""
+    fonts = fm.resolve("Arial", text="Gothic 𐌰𐍄𐍉 word")
+    assert fonts.western.family == "Liberation Sans"
+    assert fm.measure("Gothic 𐌰𐍄𐍉 word", fonts, size=10) > 0

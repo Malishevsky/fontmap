@@ -225,8 +225,14 @@ class FontMap:
         slots: dict[str, Match] = {}
         for script in needed:
             slot = slot_of(script)
-            if slot not in slots:
+            if slot in slots:
+                continue
+            try:
                 slots[slot] = self.match(name, profile, script=script, prefer=prefer)
+            except LookupError as exc:
+                # редкая письменность (готская, руны) без замеренного шрифта: её знаки LibreOffice наберёт
+                # запасным шрифтом, а слот возьмёт шрифт другой письменности текста
+                LOG.debug("письменность %s пропущена: %s", script, exc)
         if WESTERN not in slots:
             slots[WESTERN] = self.match(name, profile, script="Latn", prefer=prefer)
         reasons = {slot: f"{match.how}: {match.face}" for slot, match in slots.items()}
