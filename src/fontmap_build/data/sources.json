@@ -1,6 +1,10 @@
 {
- "_about": "Откуда берутся шрифты пакета: пакеты Ubuntu 24.04 (noble) с закреплёнными версиями и архивы шрифтов, которые встраивает в свою сборку LibreOffice (и Collabora). Сборщик скачивает пакеты apt-get download, архивы — по url с проверкой sha256, распаковывает и берёт файлы по правилам include/exclude (регулярные выражения по имени файла). Новая версия шрифтов = поменять версии здесь и пересобрать.",
+ "_about": "Откуда берутся шрифты пакета. Сначала — пакет шрифтов Collabora Office (archives): ровно те файлы, которые встроены в ядро Collabora и LibreOffice этой версии; файлы с тем же именем из других источников не берутся. Затем — пакеты Ubuntu 24.04 (noble) с закреплёнными версиями: только то, чего в Collabora нет. Сборщик скачивает пакеты apt-get download, архивы — по url с проверкой sha256, распаковывает и берёт файлы по правилам include/exclude (регулярные выражения по имени файла; include пакета отменяет общие exclude). Новая версия шрифтов = поменять версии здесь и пересобрать.",
  "distro": "ubuntu-24.04",
+ "_about_archives": "collaboraofficebasis-ooofonts — пакет шрифтов Collabora Office 26.04.7 (образ collabora/code:26.04.7.1.1, ядро 0e6f187ae431): шрифты LibreOffice (core/download.lst: Liberation, DejaVu, Carlito 1.103, Caladea 1.002, Noto, Linux Libertine G, Amiri, Alef, иврит Libre Hebrew и т. д.), OpenSymbol и шрифты, которые добавляет Collabora (Noto для письменностей, Noto Sans/Serif JP, KR, SC, TC, эмодзи, Open Sans, Source Sans Pro и др.). Обновлять вместе с образом Collabora: версия пакета = версия ядра.",
+ "archives": [
+  {"name": "collaboraofficebasis-ooofonts", "version": "26.04.7-1", "url": "https://pkgs.collaboraoffice.com/repos/CollaboraOnline/CODE-deb/collaboraofficebasis-ooofonts_26.04.7-1_amd64.deb", "sha256": "913f941b0d042afd5ccc03f9d45fb023ee13e8bb2149cac6fa0fe4c035c183be", "include": [".*"], "license_file": "collaboraofficebasis-ooofonts-sbom.spdx.json"}
+ ],
  "packages": [
   {"name": "fonts-noto-core", "version": "20201225-2"},
   {"name": "fonts-noto-ui-core", "version": "20201225-2"},
@@ -13,11 +17,6 @@
   {"name": "fonts-dejavu-core", "version": "2.37-8"},
   {"name": "fonts-dejavu-extra", "version": "2.37-8"},
   {"name": "fonts-dejavu-mono", "version": "2.37-8"}
- ],
- "_about_archives": "Carlito и Caladea — из архивов LibreOffice (core/download.lst), а не из Ubuntu: Carlito 1.104 и Caladea 1.001 из Ubuntu 24.04 не совпадают по метрикам с Calibri и Cambria, и ядро Collabora их не загружает. Carlito 1.103 и Caladea 1.002 из этих архивов — те же файлы, что встроены в LibreOffice и Collabora.",
- "archives": [
-  {"name": "crosextrafonts-carlito", "version": "20130920", "url": "https://dev-www.libreoffice.org/src/c74b7223abe75949b4af367942d96c7a-crosextrafonts-carlito-20130920.tar.gz", "sha256": "4bd12b6cbc321c1cf16da76e2c585c925ce956a08067ae6f6c64eff6ccfdaf5a", "license_file": "LICENSE"},
-  {"name": "crosextrafonts", "version": "20130214", "url": "https://dev-www.libreoffice.org/src/368f114c078f94214a308a74c7e991bc-crosextrafonts-20130214.tar.gz", "sha256": "c48d1c2fd613c9c06c959c34da7b8388059e2408d2bb19845dc3ed35f76e4d09", "license": "Caladea. Copyright (c) 2012 Huerta Tipográfica. Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 (as listed in LibreOffice readlicense_oo/license/license.xml)."}
  ],
  "exclude": ["(?i)(Display|Kufi|Nastaliq|Mono|Unjoined|Looped|Math)", "(?i)-(Thin|ExtraLight|Black|ExtraBold)"],
  "keep": ["(?i)^NotoSansMono-", "(?i)^NotoNastaliqUrdu-", "(?i)^NotoKufiArabic-", "(?i)^NotoSansMonoCJK", "(?i)^DejaVuSansMono", "(?i)^LiberationMono-", "(?i)^Cousine-", "(?i)^NotoMono-"]

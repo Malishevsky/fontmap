@@ -57,6 +57,9 @@ def _download_archive(archive: dict, archives: Path) -> Path:
 
 
 def _unpack_archive(archive_file: Path, unpack: Path) -> None:
+    if archive_file.suffix == ".deb":
+        subprocess.run(["dpkg-deb", "-x", str(archive_file), str(unpack)], check=True)
+        return
     with tarfile.open(archive_file) as tar:
         tar.extractall(unpack, filter="data")
 
@@ -74,17 +77,21 @@ def _wanted(file_name: str, package: dict, sources: dict) -> bool:
 
 
 def fetch(paths: BuildPaths) -> list[dict]:
-    """Скачивает пакеты и архивы из sources.json, кладёт отобранные файлы в build/fonts, пишет build/fonts.json."""
+    """Скачивает архивы и пакеты из sources.json, кладёт отобранные файлы в build/fonts, пишет build/fonts.json.
+
+    Архивы идут первыми и важнее пакетов: файл пакета с именем, которое уже дал архив, не берётся.
+    """
     sources = read_json(paths.sources)
     paths.debs.mkdir(parents=True, exist_ok=True)
     if paths.fonts.exists():
         shutil.rmtree(paths.fonts)
     paths.fonts.mkdir(parents=True)
     files: list[dict] = []
-    seen: dict[str, str] = {}
+    seen: dict[str, tuple[str, bool]] = {}  # имя файла → sha256 и пришёл ли он из архива
+    replaced = 0
     archives = paths.cache / "archives"
     archives.mkdir(parents=True, exist_ok=True)
-    for package in [*sources["packages"], *sources.get("archives", [])]:
+    for package in [*sources.get("archives", []), *sources["packages"]]:
         unpack = paths.cache / "unpack" / package["name"]
         if unpack.exists():
             shutil.rmtree(unpack)
@@ -99,10 +106,12 @@ def fetch(paths: BuildPaths) -> list[dict]:
                 continue
             digest = sha256(src)
             if src.name in seen:
-                if seen[src.name] != digest:
+                known, from_archive = seen[src.name]
+                if known != digest and not from_archive:
                     raise RuntimeError(f"два разных файла с именем {src.name}")
+                replaced += known != digest
                 continue
-            seen[src.name] = digest
+            seen[src.name] = (digest, "url" in package)
             shutil.copy2(src, paths.fonts / src.name)
             files.append({"file": src.name, "sha256": digest, "size": src.stat().st_size,
                           "package": package["name"], "version": package["version"]})
@@ -113,5 +122,5 @@ def fetch(paths: BuildPaths) -> list[dict]:
     (paths.fonts / MANIFEST).write_text(json.dumps(
         {"fonts_sha": fonts_sha, "distro": sources["distro"], "files": len(files)}, indent=1))
     total = sum(f["size"] for f in files) / 2**20
-    LOG.info("шрифтов: %d файлов, %.0f МБ", len(files), total)
+    LOG.info("шрифтов: %d файлов, %.0f МБ; файлов пакетов, заменённых файлами архивов: %d", len(files), total, replaced)
     return files

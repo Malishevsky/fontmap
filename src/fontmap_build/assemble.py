@@ -104,7 +104,9 @@ def stats_for(rec: dict, face_rec: dict, shaper: Shaper, fallback_face: tuple[Fa
         return WsStats(trusted=False), detail
     main, fonts = _main_font(rec)
     total = sum(fonts.values()) or 1
-    addressed = main is not None and name_key(main) == name_key(face_rec["ps_name"])
+    # в PDF у части файлов (старые Noto) к PostScript-имени дописано "-Regular": это то же начертание
+    own = name_key(face_rec["ps_name"])
+    addressed = main is not None and name_key(main) in {own, own + "regular"}
     western_n = sum(n for f, n in fonts.items() if _is_western(rec, f) and f != main)
     fallback_share = 1 - (fonts.get(main, 0) + western_n) / total if addressed else 1.0
     face = face_from_record(face_rec)

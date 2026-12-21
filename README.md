@@ -1,5 +1,17 @@
 # fontmap
 
+> [!WARNING]
+> **Замеры верны только для Collabora Online `collabora/code:26.04.7.1.1`**
+> (манифест `sha256:4bd55e0ce1d019bd491c661136c69eac51d8e2d0b273ce3d3da33f54f2fc798d`, ядро Collabora Office 26.04.7.1,
+> сборка `0e6f187ae43164270f9fc86f90aa9cf11bc66679`) **и набора шрифтов `fonts_sha` `01d597b9e2b40af9`.**
+>
+> - В другой версии Collabora или LibreOffice другие разбивка строк, кернинг и встроенные шрифты: расчёт строк и подгонка
+>   в рамку перестают совпадать с рендером, и блоки снова растягиваются. **Обновили Collabora — переснимите замеры**
+>   (`uv run fontmap-build all` на ядре новой версии) и поменяйте пакет шрифтов Collabora в `sources.json` на пакет новой версии.
+> - LibreOffice должен видеть ровно шрифты этого пакета: ни своих, ни системных копий других версий. В образе Collabora
+>   это проверяет его сборка (`fonts_sha` и сверка встроенных шрифтов с пакетом).
+> - Версии, на которых сняты замеры, записаны в `src/fontmap/data/pack.json` (`env.libreoffice`, `env.fonts_sha`).
+
 Подбор замены шрифтов и вёрстка текста **без LibreOffice**, но так, как сверстает LibreOffice.
 
 Зачем:
@@ -16,11 +28,11 @@
 | Данные модуля | `src/fontmap/data/` | `languages.json` — 109 языков перевода Lingvanex и их письменности; `known.json` — известные шрифты оригиналов и их замены; `pack.json` — начертания пакета с замерами LibreOffice (собирается) |
 | Сборщик | `src/fontmap_build/` | `fontmap-build`: скачивает шрифты, разбирает их, рендерит образцы в LibreOffice, считает поправки, собирает deb |
 | Консоль | `src/fontmap_build/query.py` | `fontmap`: проверка окружения и ручные запросы к модулю (в проекты не копируется) |
-| Шрифты | `dist/fontmap-fonts_<версия>_all.deb` | Noto для всех письменностей и CJK, Liberation, Croscore, Carlito, Caladea, DejaVu — 384 файла, 172 МБ |
+| Шрифты | `dist/fontmap-fonts_<версия>_all.deb` | все шрифты Collabora Office 26.04.7 (шрифты LibreOffice: Liberation, DejaVu, Carlito, Caladea, Noto, Linux Libertine G, Amiri, Alef, Libre Hebrew…; OpenSymbol; Noto для письменностей, Noto JP/KR/SC/TC, эмодзи, Open Sans, Source Sans Pro…) и Noto CJK, Noto для остальных письменностей и Croscore из Ubuntu 24.04 — 515 файлов, 321 МБ |
 
-Шрифты в git не хранятся: они собираются из пакетов Ubuntu 24.04 с закреплёнными версиями и из архивов шрифтов LibreOffice (`src/fontmap_build/data/sources.json`) и выходят отдельным deb-пакетом.
+Шрифты в git не хранятся: они собираются из пакета шрифтов Collabora Office и пакетов Ubuntu 24.04 с закреплёнными версиями (`src/fontmap_build/data/sources.json`) и выходят отдельным deb-пакетом.
 
-Carlito и Caladea берутся из архивов, которые LibreOffice и Collabora встраивают в свою сборку (Carlito 1.103, Caladea 1.002), а не из Ubuntu: Carlito 1.104 и Caladea 1.001 из Ubuntu 24.04 не совпадают по метрикам с Calibri и Cambria, и ядро Collabora их не загружает (`known-bad font version` в логе).
+Основа набора — пакет `collaboraofficebasis-ooofonts` той же версии, что ядро Collabora: ровно те файлы, которые встроены в образ (шрифты LibreOffice по его `download.lst` и шрифты, которые добавляет Collabora). Файлы Ubuntu с теми же именами не берутся: из Ubuntu — только то, чего в Collabora нет. Так Carlito и Caladea — версии LibreOffice (1.103 и 1.002): Carlito 1.104 и Caladea 1.001 из Ubuntu 24.04 не совпадают по метрикам с Calibri и Cambria, и ядро Collabora их не загружает (`known-bad font version` в логе).
 
 ## Быстрый старт
 
@@ -272,7 +284,7 @@ uv run fontmap-build package     # dist/fontmap-fonts_<версия>_all.deb и 
 
 **Собирать нужно в том же окружении, что строит превью**: та же версия LibreOffice (или Collabora) и тот же набор шрифтов. Версия LibreOffice записывается в `pack.json` (`env.libreoffice`).
 
-Текущие замеры сняты ядром Collabora Office 26.04.7.1 (образ `collabora/code:26.04.7.1.1` со шрифтами fontmap): `soffice` из образа, запущенный в Ubuntu 24.04. Ядро Collabora видит и свои встроенные шрифты (Linux Libertine G, Frank Ruhl и др., их нет в пакете), `FONTCONFIG_FILE` их не скрывает. Знаки, которых нет в шрифте, оно рисует ими, поэтому общего запасного шрифта нет (`glyph_fallback: null`), а в арабском, иврите и армянском расчёт чаще расходится на строку.
+Текущие замеры сняты ядром Collabora Office 26.04.7.1 (образ `collabora/code:26.04.7.1.1`): `soffice` из образа, запущенный в Ubuntu 24.04. Ядро Collabora всегда видит свои встроенные шрифты (`FONTCONFIG_FILE` их не скрывает), поэтому они все входят в пакет и измерены. Знаки, которых нет в шрифте, ядро рисует Linux Libertine G (`glyph_fallback`).
 
 Что меряется. На каждую пару «начертание, письменность» рендерится документ:
 - 10 проб — короткие фразы, каждая на широкой странице: из них поправка ширины `k` и её разброс;
@@ -285,14 +297,14 @@ uv run fontmap-build package     # dist/fontmap-fonts_<версия>_all.deb и 
 - `glyph_fallback` — каким шрифтом LibreOffice рисует знаки, которых нет в шрифте (DejaVu Sans);
 - `weak_western` — письменности, в тексте которых LibreOffice рисует нейтральные знаки (запятые, точки, цифры) **западным** шрифтом абзаца: индийские, тайская, лаосская, сингальская, корейская, китайская. В арабском и иврите они остаются в шрифте письменности.
 
-Сейчас (Collabora Office 26.04.7.1): 675 из 684 пар «начертание, письменность» надёжны; поправка ширины `k` — 0,998–1,000. Число строк совпало с LibreOffice:
+Сейчас (Collabora Office 26.04.7.1): 1031 из 1061 пары «начертание, письменность» надёжны; поправка ширины `k` — 0,979–1,036. Число строк совпало с LibreOffice:
 
 | | Все пары | Надёжные пары |
 |---|---|---|
-| кегль 12, колонка 256 пт (9620 абзацев) | 98,9 % | 99,3 % |
-| кегли 9 и 10,5, колонки 180 и 400 пт (5394 абзаца) | 99,1 % | 99,5 % |
+| кегль 12, колонка 256 пт (15254 абзаца) | 99,0 % | 99,4 % |
+| кегли 9 и 10,5, колонки 180 и 400 пт (8286 абзацев) | 99,3 % | 99,6 % |
 
-По письменностям: латиница, кириллица, греческий, японский, китайский, корейский, тайский, грузинский и большинство индийских — 99–100 %; армянский 97,2 %, иврит 97,9 %; каннада 89 % и ория 90 % (у Noto Serif Kannada и части начертаний ория расходится форма слогов); арабский 83,5 % из-за Noto Nastaliq Urdu, который отмечен ненадёжным.
+По письменностям: латиница, кириллица, греческий, иврит, грузинский, японский, китайский, корейский, тайский, лаосский, кхмерский, эфиопский и большинство индийских — 98–100 %; армянский 98,7 %; тамильский 97,2 %, бенгальский 96,4 %, малаялам 95,8 %, бирманский 95,2 %; каннада 89 % и ория 90 % (у Noto Serif Kannada и части начертаний ория расходится форма слогов); арабский 84 % из-за Noto Nastaliq Urdu, который отмечен ненадёжным. Ненадёжны и начертания, которые Collabora рисует другим начертанием семейства: Caladea Bold Italic, Rubik Bold, полужирные Linux Libertine G.
 
 Начертание надёжно на письменности (`ok`), если: LibreOffice нашёл его по имени; чужих знаков не больше 3 %; разброс `k` не больше 1 %; число строк совпало хотя бы в 75 % абзацев. Пороги — в `src/fontmap_build/assemble.py`, отчёт по каждой паре — `build/report.json`. Сырые замеры (`build/raw.jsonl.gz`) позволяют перенастроить пороги без нового рендера: `fontmap-build assemble`.
 
@@ -302,6 +314,14 @@ uv run fontmap-build package     # dist/fontmap-fonts_<версия>_all.deb и 
 2. При необходимости дописать замены в `src/fontmap/data/known.json` и порядок последних замен в `src/fontmap_build/data/fallback.json`.
 3. `uv run fontmap-build all`, поднять версию в `pyproject.toml` и `src/fontmap_build/__init__.py`.
 4. Выпустить новый deb **и** новую версию модуля вместе.
+
+При обновлении Collabora:
+1. В `archives` поменять пакет шрифтов на пакет новой версии ядра: `collaboraofficebasis-ooofonts_<версия>_amd64.deb` из
+   `https://pkgs.collaboraoffice.com/repos/CollaboraOnline/CODE-deb/` (url и `SHA256` — в файле `Packages` этого репозитория).
+2. Переснять замеры на `soffice` нового образа: `/opt/collaboraoffice` из `collabora/code:<версия>` в контейнере Ubuntu 24.04,
+   `soffice` в `PATH`, затем `uv run fontmap-build all`.
+3. Обновить предупреждение в начале этого файла и `env` в `pack.json` проверить на новую версию.
+4. В образе Collabora — новый `sources.json` и `fonts_sha` (его сборка падает, если встроенные шрифты не совпадают с пакетом).
 
 ## Ограничения
 
