@@ -24,7 +24,8 @@ def _descriptor_value(desc: dict, key: str) -> float | None:
     value = desc.get(key)
     try:
         return float(value) if value is not None else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as exc:
+        LOG.debug("поле %s шрифта не число: %r (%s)", key, value, exc)
         return None
 
 
@@ -53,7 +54,8 @@ def profiles_from_pdf(path: str | Path, max_pages: int | None = None) -> dict[st
                 for cid, width in (getattr(font, "widths", None) or {}).items():
                     try:
                         char = font.to_unichr(cid)
-                    except Exception:  # noqa: BLE001, S112 — у знака нет юникода: его ширина не нужна
+                    except Exception as exc:  # noqa: BLE001 — у знака нет юникода: его ширина не нужна
+                        LOG.debug("знак %s шрифта %s без юникода: %s", cid, objid, exc)
                         continue
                     if char and len(char) == 1 and width:
                         widths.setdefault(char, float(width))

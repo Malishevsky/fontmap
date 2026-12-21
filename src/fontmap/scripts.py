@@ -132,10 +132,8 @@ def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = froz
     cjk = _cjk_variant(lang, has_kana, has_hangul)
     default = None
     if lang:
-        try:
+        if lang in languages() or lang.split("-")[0] in languages():
             default = ws_of_language(lang)
-        except KeyError:
-            default = None
     out: list[Run] = []
     current: str | None = None
     start = 0
