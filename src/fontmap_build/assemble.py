@@ -10,7 +10,7 @@ import statistics
 from collections import Counter
 from datetime import UTC, datetime
 
-from fontmap.api import face_from_record
+from fontmap.api import face_from_record, glyph_fallback_family
 from fontmap.layout import Measurer, layout
 from fontmap.model import FontSet, WsStats
 from fontmap.profile import name_key
@@ -67,12 +67,15 @@ def glyph_fallback(records: list[dict], faces: dict[str, dict]) -> str | None:
     return next((fid for fid, f in faces.items() if name_key(f["ps_name"]) == ps), None)
 
 
-def _pitch(rec: dict) -> float | None:
+def _pitch(rec: dict, size: float = SIZE) -> float | None:
+    """Шаг строк в долях кегля по абзацам этого кегля."""
     steps = []
     for para in rec.get("paras", []):
+        if para.get("size", SIZE) != size:
+            continue
         tops = [line["top"] for line in para.get("lines", [])]
         steps += [b - a for a, b in itertools.pairwise(tops)]
-    return statistics.median(steps) / SIZE if steps else None
+    return statistics.median(steps) / size if steps else None
 
 
 def weak_western(records: list[dict], faces: dict[str, dict]) -> list[str]:
@@ -123,18 +126,28 @@ def stats_for(rec: dict, face_rec: dict, shaper: Shaper, fallback_face, western_
                              complex=face if slot == COMPLEX else None)
     agree_n = 0
     diffs = []
+    variant_diffs = []  # абзацы других кеглей и ширин: проверка, что модель переносится на них
+    pitch_err = []
     for para in rec.get("paras", []):
         lo_lines = len(para.get("lines", []))
-        measurer = Measurer(shaper, fonts_used, SIZE, para["lang"], 0.0, fallback_face, weak)
-        ours = layout(measurer, para["text"], COLUMN)
-        agree_n += ours.count == lo_lines
-        diffs.append(ours.count - lo_lines)
+        size, column = para.get("size", SIZE), para.get("column", COLUMN)
+        measurer = Measurer(shaper, fonts_used, size, para["lang"], 0.0, fallback_face, weak)
+        ours = layout(measurer, para["text"], column)
+        if size == SIZE and column == COLUMN:
+            agree_n += ours.count == lo_lines
+            diffs.append(ours.count - lo_lines)
+        else:
+            variant_diffs.append(ours.count - lo_lines)
+            tops = [line["top"] for line in para.get("lines", [])]
+            if len(tops) > 1:
+                pitch_err.append(statistics.median(b - a for a, b in itertools.pairwise(tops)) - pitch * size)
     agree = agree_n / len(diffs) if diffs else 0.0
     ok = (addressed and fallback_share <= MAX_FALLBACK and spread <= MAX_SPREAD and agree >= MIN_AGREE
           and len(ratios) >= MIN_SAMPLES)
     detail.update({"main_font": main, "addressed": addressed, "fallback": round(fallback_share, 4),
                    "k": round(k, 5), "spread": round(spread, 5), "probes": len(ratios), "pitch": round(pitch, 4),
-                   "agree": round(agree, 3), "line_diffs": diffs, "ok": ok})
+                   "agree": round(agree, 3), "line_diffs": diffs, "variant_diffs": variant_diffs,
+                   "pitch_err": [round(x, 3) for x in pitch_err], "ok": ok})
     stats = WsStats(k=round(k, 5), spread=round(spread, 5), pitch=round(pitch, 4), agree=round(agree, 3),
                     fallback=fallback_share > 0, ok=ok, samples=len(ratios))
     return stats, detail
@@ -165,7 +178,7 @@ def assemble(paths: BuildPaths, lo_version: str = "?") -> dict:
     manifest = read_json(paths.fonts / "fontmap-fonts.json")
     shaper = Shaper(paths.fonts)
     fallback_id = glyph_fallback(records, face_recs)
-    fallback_face = face_from_record(face_recs[fallback_id]) if fallback_id else None
+    fallback_face = glyph_fallback_family([face_from_record(f) for f in face_recs.values()], fallback_id)
     weak = weak_western(records, face_recs)
     western_faces = {bold: face_from_record(face_recs[f"LiberationSans-{'Bold' if bold else 'Regular'}.ttf"])
                      for bold in (False, True)}

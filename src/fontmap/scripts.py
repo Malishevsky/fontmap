@@ -23,8 +23,8 @@ COMPLEX = "complex"
 WESTERN = "western"
 
 CJK_WS = ("Hans", "Hant", "Jpan", "Kore")
-COMPLEX_WS = ("Arab", "Hebr", "Deva", "Beng", "Guru", "Gujr", "Orya", "Taml", "Telu", "Knda", "Mlym",
-              "Sinh", "Thai", "Laoo", "Khmr", "Mymr", "Tibt", "Syrc", "Thaa")
+COMPLEX_WS = ("Arab", "Hebr", "Ethi", "Deva", "Beng", "Guru", "Gujr", "Orya", "Taml", "Telu", "Knda", "Mlym",
+              "Sinh", "Thai", "Laoo", "Khmr", "Mymr", "Tibt", "Syrc", "Thaa")  # Ethi: замерено, LO берёт CTL-шрифт
 RTL_WS = ("Arab", "Hebr", "Syrc", "Thaa")
 # письменности ICU, которые для подбора шрифта сводятся к одной: кана и ханьцзы — к варианту иероглифов
 _HAN = ("Hani", "Bopo")
@@ -105,8 +105,12 @@ def char_ws(ch: str, cjk: str) -> str | None:
 WEAK_SPACES = False  # пробелы внутри текста таких письменностей остаются в её шрифте
 
 
+WEAK_LIMIT = 0x100  # в западный шрифт уходят только нейтральные знаки ASCII и Latin-1: «» · × цифры, ,.()
+
+
 def _goes_western(ch: str, current: str | None, weak_western: frozenset[str]) -> bool:
-    return current in weak_western and _icu_script(ch) == "Zyyy" and (WEAK_SPACES or not ch.isspace())
+    return (current in weak_western and ord(ch) < WEAK_LIMIT and _icu_script(ch) == "Zyyy"
+            and (WEAK_SPACES or not ch.isspace()))
 
 
 def runs(text: str, lang: str | None = None, weak_western: frozenset[str] = frozenset()) -> list[Run]:

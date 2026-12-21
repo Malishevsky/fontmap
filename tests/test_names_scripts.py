@@ -62,3 +62,20 @@ def test_known_fonts_have_replacements():
     for name, entry in known().items():
         assert entry["replace"].get("*"), name
         assert entry["cls"] in ("sans", "serif", "mono"), name
+
+
+def test_ethiopic_goes_to_complex_slot():
+    # замерено: LibreOffice берёт для эфиопского шрифт и кегль слота CTL
+    assert slot_of("Ethi") == "complex"
+
+
+def test_no_break_after_slash_before_letter():
+    text = "права и/или свободы"
+    points = [p for p, _ in break_points(text, "ru")]
+    assert text.index("/") + 1 not in points
+
+
+def test_japanese_strict_breaks():
+    text = "人類の良心を踏みにじった野蛮行為"
+    points = [p for p, _ in break_points(text, "ja")]
+    assert text.index("っ") not in points  # не перед маленькой каной

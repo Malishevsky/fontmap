@@ -31,7 +31,7 @@ def break_points(text: str, lang: str | None = None) -> list[tuple[int, bool]]:
         return []
     wide = any(ord(c) > 0xFFFF for c in text)
     with _LOCK:
-        it = _iterator(icu_locale(lang))
+        it = _iterator(_break_locale(lang))
         it.setText(text)
         out = []
         for pos in it:
@@ -45,9 +45,17 @@ def break_points(text: str, lang: str | None = None) -> list[tuple[int, bool]]:
             u16 += 2 if ord(ch) > 0xFFFF else 1
         to_py[u16] = len(text)
         out = [(to_py[p], hard) for p, hard in out]
+    # после «/» перед буквой или цифрой LibreOffice не переносит: «и/или», «makapahimulos/kagawasan»
+    out = [(p, hard) for p, hard in out if hard or p == len(text) or not (text[p - 1] == "/" and text[p].isalnum())]
     if _keep_all(lang):
         out = [(p, hard) for p, hard in out if hard or p == len(text) or not (_hangul(text[p - 1]) and _hangul(text[p]))]
     return out
+
+
+def _break_locale(lang: str | None) -> str:
+    locale = icu_locale(lang)
+    info = (languages().get(lang) or languages().get(lang.split("-")[0])) if lang else None
+    return f"{locale}@lb={info['lb']}" if info and info.get("lb") else locale
 
 
 def _keep_all(lang: str | None) -> bool:

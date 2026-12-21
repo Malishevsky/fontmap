@@ -41,6 +41,14 @@ def face_from_record(rec: dict) -> Face:
                 scripts=scripts, widths=rec.get("widths", {}), full=frozenset(rec.get("full", [])))
 
 
+def glyph_fallback_family(faces: list[Face], face_id: str | None) -> tuple[Face, ...]:
+    """Все начертания семейства запасного шрифта той же ширины: DejaVu Sans, Bold, Oblique, BoldOblique."""
+    base = next((f for f in faces if f.id == face_id), None)
+    if base is None:
+        return ()
+    return tuple(f for f in faces if f.group == base.group and f.width == base.width and f.cls == base.cls)
+
+
 def find_fonts_dir(explicit: str | Path | None = None) -> Path:
     for candidate in (explicit, os.environ.get("FONTMAP_FONTS"), SYSTEM_FONTS, DEV_FONTS):
         if candidate and Path(candidate).is_dir():
@@ -66,7 +74,7 @@ class FontMap:
         self.matcher = Matcher(self.faces, pack.get("fallback", {}), check_prefer(prefer))
         self.shaper = Shaper(fonts_dir)
         fallback_id = pack.get("glyph_fallback")
-        self.glyph_fallback = self._by_id.get(fallback_id) if fallback_id else None
+        self.glyph_fallback = glyph_fallback_family(self.faces, fallback_id)
         self.weak_western = frozenset(pack.get("weak_western", []))
         self._fitter = Fitter(self)
         self._check_manifest(strict)

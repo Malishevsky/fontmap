@@ -77,7 +77,7 @@ class Shaper:
             if hit is None:
                 if font is None:
                     font, _ = self.font(face)
-                hit = missing[ch] = not (ch.isspace() or ord(ch) < 0x20 or 0x200B <= ord(ch) <= 0x200F
+                hit = missing[ch] = not (ch in " \t\n\r" or ord(ch) < 0x20 or 0x200B <= ord(ch) <= 0x200F
                                          or font.get_nominal_glyph(ord(ch)) is not None)
             if hit:
                 return False

@@ -36,6 +36,10 @@ WESTERN_FONT = "Liberation Sans"  # западный шрифт образцов
 WESTERN_PS = "LiberationSans"
 SIZE = 12.0  # кегль образцов, пт
 COLUMN = 256.0  # ширина колонки абзацев, пт (ровно 5120 twip)
+# Проверка на других кеглях и ширинах: (кегль, колонка) и сколько абзацев на каждый вариант.
+# Поправки считаются по основному варианту, а эти абзацы показывают, переносится ли модель на другие размеры.
+VARIANTS = ((9.0, 180.0), (10.5, 400.0))
+VARIANT_PARAS = 4
 MARGIN = 28.0
 PROBE_PAGE = 1400.0  # ширина страницы проб: фраза гарантированно в одну строку
 PAGE_HEIGHT = 1600.0
@@ -51,7 +55,7 @@ class Job:
     face: dict
     ws: str
     probes: list[tuple[str, str]] = field(default_factory=list)  # (язык, текст)
-    paras: list[tuple[str, str]] = field(default_factory=list)
+    paras: list[tuple[str, str, float, float]] = field(default_factory=list)  # (язык, текст, кегль, колонка)
 
     @property
     def name(self) -> str:
@@ -100,13 +104,18 @@ def plan(faces: list[dict], samples: dict) -> list[Job]:
             job = Job(face, ws)
             per_lang = max(1, PARAS // len(langs))
             probes_per_lang = max(1, -(-PROBES // len(langs)))
+            spare: list[tuple[str, str]] = []
             limit = PROBE_CHARS // 2 if ws in CJK_WS else PROBE_CHARS
             for lang in langs:
                 paras = [_only_ws(p, ws) for p in samples[lang]["paras"]]
                 paras = [p for p in paras if len(p) >= 40]
                 for p in paras[:per_lang]:
-                    job.paras.append((lang, _cut(p, lang, PARA_CHARS)))
+                    job.paras.append((lang, _cut(p, lang, PARA_CHARS), SIZE, COLUMN))
+                spare.extend((lang, p) for p in paras[per_lang:] or paras)
                 job.probes += [(lang, chunk) for chunk in _chunks(" ".join(paras), lang, limit)][:probes_per_lang]
+            for k, (size, column) in enumerate(VARIANTS):
+                for lang, p in spare[k * VARIANT_PARAS:(k + 1) * VARIANT_PARAS] or spare[:VARIANT_PARAS]:
+                    job.paras.append((lang, _cut(p, lang, PARA_CHARS), size, column))
             jobs.append(job)
     return jobs
 
@@ -135,26 +144,34 @@ def fodt(job: Job) -> str:
     lo = face["lo"]
     weight = "bold" if lo["bold"] else "normal"
     style = "italic" if lo["italic"] else "normal"
-    if slot == "western":
-        font_attrs = f'style:font-name="F" fo:font-size="{SIZE}pt" fo:font-weight="{weight}" fo:font-style="{style}"'
-    else:
-        font_attrs = (f'style:font-name="W" fo:font-size="{SIZE}pt" fo:font-weight="{weight}" fo:font-style="{style}" '
-                      f'style:font-name-{slot}="F" style:font-size-{slot}="{SIZE}pt" '
-                      f'style:font-weight-{slot}="{weight}" style:font-style-{slot}="{style}"')
+    def font_attrs(size: float) -> str:
+        if slot == "western":
+            return f'style:font-name="F" fo:font-size="{size}pt" fo:font-weight="{weight}" fo:font-style="{style}"'
+        return (f'style:font-name="W" fo:font-size="{size}pt" fo:font-weight="{weight}" fo:font-style="{style}" '
+                f'style:font-name-{slot}="F" style:font-size-{slot}="{size}pt" '
+                f'style:font-weight-{slot}="{weight}" style:font-style-{slot}="{style}"')
+
     para_styles = []
     body = []
-    for kind, items, master in (("P", job.probes, "Probe"), ("Q", job.paras, "Column")):
-        for i, (lang, text) in enumerate(items):
-            name = f"{kind}{i}"
-            para_styles.append(
-                f'<style:style style:name="{name}" style:family="paragraph" style:master-page-name="{master}">'
-                f'<style:paragraph-properties fo:margin-top="0pt" fo:margin-bottom="0pt" fo:margin-left="0pt" '
-                f'fo:margin-right="0pt" fo:text-indent="0pt" fo:text-align="start" fo:line-height="100%" '
-                f'fo:orphans="0" fo:widows="0" fo:break-before="page" '
-                f'style:writing-mode="{"rl-tb" if languages()[lang]["rtl"] else "lr-tb"}"/>'
-                f'<style:text-properties {font_attrs} {_lang_attrs(lang, slot)} fo:hyphenate="false"/>'
-                f'</style:style>')
-            body.append(f'<text:p text:style-name="{name}">{escape(text)}</text:p>')
+    columns = sorted({column for *_, column in job.paras} | {COLUMN})
+    items = [("P", lang, text, SIZE, "Probe") for lang, text in job.probes]
+    items += [("Q", lang, text, size, f"Column{int(column)}") for lang, text, size, column in job.paras]
+    for i, (kind, lang, text, size, master) in enumerate(items):
+        name = f"{kind}{i}"
+        para_styles.append(
+            f'<style:style style:name="{name}" style:family="paragraph" style:master-page-name="{master}">'
+            f'<style:paragraph-properties fo:margin-top="0pt" fo:margin-bottom="0pt" fo:margin-left="0pt" '
+            f'fo:margin-right="0pt" fo:text-indent="0pt" fo:text-align="start" fo:line-height="100%" '
+            f'fo:orphans="0" fo:widows="0" fo:break-before="page" '
+            f'style:writing-mode="{"rl-tb" if languages()[lang]["rtl"] else "lr-tb"}"/>'
+            f'<style:text-properties {font_attrs(size)} {_lang_attrs(lang, slot)} fo:hyphenate="false"/>'
+            f'</style:style>')
+        body.append(f'<text:p text:style-name="{name}">{escape(text)}</text:p>')
+    layouts = "".join(
+        f'<style:page-layout style:name="L{int(c)}"><style:page-layout-properties fo:page-width="{c + 2 * MARGIN}pt" '
+        f'fo:page-height="{PAGE_HEIGHT}pt" fo:margin-top="{MARGIN}pt" fo:margin-bottom="{MARGIN}pt" '
+        f'fo:margin-left="{MARGIN}pt" fo:margin-right="{MARGIN}pt"/></style:page-layout>' for c in columns)
+    masters = "".join(f'<style:master-page style:name="Column{int(c)}" style:page-layout-name="L{int(c)}"/>' for c in columns)
     family = escape(lo["family"])
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
@@ -166,10 +183,10 @@ def fodt(job: Job) -> str:
 <office:font-face-decls><style:font-face style:name="F" svg:font-family="&apos;{family}&apos;"/><style:font-face style:name="W" svg:font-family="&apos;{WESTERN_FONT}&apos;"/></office:font-face-decls>
 <office:automatic-styles>
 <style:page-layout style:name="LP"><style:page-layout-properties fo:page-width="{PROBE_PAGE}pt" fo:page-height="{PAGE_HEIGHT}pt" fo:margin-top="{MARGIN}pt" fo:margin-bottom="{MARGIN}pt" fo:margin-left="{MARGIN}pt" fo:margin-right="{MARGIN}pt"/></style:page-layout>
-<style:page-layout style:name="LC"><style:page-layout-properties fo:page-width="{COLUMN + 2 * MARGIN}pt" fo:page-height="{PAGE_HEIGHT}pt" fo:margin-top="{MARGIN}pt" fo:margin-bottom="{MARGIN}pt" fo:margin-left="{MARGIN}pt" fo:margin-right="{MARGIN}pt"/></style:page-layout>
+{layouts}
 {"".join(para_styles)}
 </office:automatic-styles>
-<office:master-styles><style:master-page style:name="Probe" style:page-layout-name="LP"/><style:master-page style:name="Column" style:page-layout-name="LC"/></office:master-styles>
+<office:master-styles><style:master-page style:name="Probe" style:page-layout-name="LP"/>{masters}</office:master-styles>
 <office:body><office:text>{"".join(body)}</office:text></office:body>
 </office:document>
 '''
@@ -234,17 +251,20 @@ def measure_pdf(job: Job, pdf: Path) -> dict:
     record = {"face": job.face["id"], "ws": job.ws, "probes": [], "paras": []}
     with pdfplumber.open(pdf) as doc:
         pages = list(doc.pages)
-        items = [("probes", lang, text) for lang, text in job.probes] + [("paras", lang, text) for lang, text in job.paras]
+        items = [("probes", lang, text, SIZE, None) for lang, text in job.probes]
+        items += [("paras", lang, text, size, column) for lang, text, size, column in job.paras]
         record["pages"] = len(pages)
         if len(pages) != len(items):
             record["error"] = f"страниц {len(pages)}, ожидалось {len(items)}"
             return record
-        for page, (kind, lang, text) in zip(pages, items):
+        for page, (kind, lang, text, size, column) in zip(pages, items):
             chars = [c for c in page.chars if c["text"].strip()]
             fonts = Counter(_base_font(c["fontname"]) for c in chars)
             entry = {"lang": lang, "text": text, "fonts": dict(fonts)}
+            if kind == "paras":
+                entry.update(size=size, column=column)
             if chars:
-                lines = _lines(chars, SIZE)
+                lines = _lines(chars, size)
                 if kind == "probes":
                     entry["width"] = round(max(c["x1"] for c in chars) - min(c["x0"] for c in chars), 3)
                     entry["lines"] = len(lines)

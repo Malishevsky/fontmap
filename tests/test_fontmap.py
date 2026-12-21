@@ -104,3 +104,19 @@ def test_fit_switches_to_condensed_when_tracking_is_not_enough(fm):
     width = fm.measure(text, fonts, 10, lang="ru") * 0.85
     result = fm.fit(text, fonts, 10, width, lang="ru")
     assert result.fits and "condensed" in result.steps and result.size == 10
+
+
+def test_missing_hyphen_measured_as_plain_hyphen(fm):
+    # в Carlito нет U+2010: LibreOffice рисует обычный дефис того же шрифта, а не .notdef
+    fonts = fm.resolve("Calibri", lang="en")
+    assert abs(fm.measure("pre\u2010war", fonts, 12, lang="en") - fm.measure("pre-war", fonts, 12, lang="en")) < 0.01
+
+
+def test_italic_keeps_reserve_at_line_end(fm):
+    upright = fm.resolve("Arial", lang="en")
+    italic = fm.resolve("Arial-ItalicMT", lang="en")
+    text = "word " * 40
+    width = fm.measure(text.strip(), italic, 12, lang="en") / 3
+    lines_it = fm.layout(text, italic, 12, width, lang="en")
+    assert all(line.width <= width - 12 * 1.0 / 12 for line in lines_it.lines)
+    assert fm.measurer(upright, 12, "en").italic_reserve("word") == 0
