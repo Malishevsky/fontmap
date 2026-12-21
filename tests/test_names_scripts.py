@@ -18,6 +18,7 @@ from fontmap.linebreak import break_points
     ("Myriad Pro Light", "Myriad Pro", 300, False, None),
     ("Helvetica-Oblique", "Helvetica", None, True, None),
     ("SegoeUI-Semibold", "SegoeUI", 600, False, None),
+    ("Times New Roman-Bold", "Times New", 700, False, None),  # «Roman» обычной насыщенности уступает «Bold»
 ])
 def test_parse_pdf_font_name(raw, family, weight, italic, width):
     parsed = parse_name(raw)

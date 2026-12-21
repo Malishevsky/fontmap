@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 # Знаки, ширины которых сборщик сохраняет для каждого начертания: по ним сравниваются профили.
 GREEK_RESERVED = 0x3A2  # пустая позиция в блоке греческих заглавных
+REGULAR_WEIGHT = 400
 MIN_FAMILY = 2  # имя семейства короче этого после отрезания хвоста — не семейство
 ITALIC_ANGLE = 3  # наклон /ItalicAngle больше этого, градусов, — курсив
 # /StemV меньше границы → насыщенность
@@ -54,7 +55,7 @@ class ParsedName:
 _GLUED_STYLE = re.compile(r"(?:Semi|Demi|Extra|Ultra)?(?:Bold|Italic|Oblique|Light|Medium|Black|Heavy|Regular)$")
 
 
-def _is_style_word(word: str) -> bool:
+def is_style_word(word: str) -> bool:
     key = name_key(word)
     return key in _STYLE_WORDS or key in ("italic", "oblique", "it")
 
@@ -69,7 +70,7 @@ def parse_name(raw: str) -> ParsedName:
     parts = re.split(r"[-,]", name, maxsplit=1)
     family, style = parts[0].strip(), (parts[1] if len(parts) > 1 else "")
     words = family.split()
-    while len(words) > 1 and _is_style_word(words[-1]):  # «Myriad Pro Light», «Arial Bold Italic»
+    while len(words) > 1 and is_style_word(words[-1]):  # «Myriad Pro Light», «Arial Bold Italic»
         style = words.pop() + " " + style
     family = " ".join(words)
     for tail in _DROP_TAIL:  # TimesNewRomanPSMT, ArialMT
@@ -80,8 +81,9 @@ def parse_name(raw: str) -> ParsedName:
         style = glued.group() + style
         family = family[: glued.start()]
     style_key = name_key(style)
-    weight = next((value for word, value in sorted(_STYLE_WORDS.items(), key=lambda kv: -len(kv[0]))
-                   if word in style_key), None)
+    # «Roman Bold», «Regular Bold»: слово обычной насыщенности уступает любому другому слову начертания
+    ranked = sorted(_STYLE_WORDS.items(), key=lambda kv: (kv[1] == REGULAR_WEIGHT, -len(kv[0])))
+    weight = next((value for word, value in ranked if word in style_key), None)
     italic = "italic" in style_key or "oblique" in style_key or style_key.endswith("it")
     width_key = style_key + name_key(family)
     width = next((value for word, value in sorted(_WIDTH_WORDS.items(), key=lambda kv: -len(kv[0]))

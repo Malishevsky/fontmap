@@ -174,3 +174,14 @@ def test_fit_group_uses_one_setting_for_all(fm):
                             fonts, 9, lang="ru")
     assert hopeless.failed == [4] and not hopeless.fits
     assert (hopeless.fonts, hopeless.size, hopeless.tracking) == (group.fonts, group.size, group.tracking)
+
+
+@pytest.mark.parametrize("name, family, bold", [
+    ("Times New Roman-Bold", "Liberation Serif", True),
+    ("Times New Roman Bold", "Liberation Serif", True),
+    ("Times New Roman", "Liberation Serif", False),
+    ("Arial Bold Italic", "Liberation Sans", True),
+])
+def test_family_with_style_word_in_its_name(fm, name, family, bold):
+    face = fm.resolve(name).western
+    assert (face.family, face.bold) == (family, bold)

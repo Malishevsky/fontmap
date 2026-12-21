@@ -17,7 +17,7 @@ from collections.abc import Iterable
 
 from .data import known
 from .model import Face, Match
-from .profile import Profile, name_key, parse_name
+from .profile import ParsedName, Profile, is_style_word, name_key, parse_name
 
 # Известная замена отвергается, если по ширинам расходится больше допуска. Допуск несимметричный:
 # замена шире оригинала даёт лишние строки и страницы, а уже — только чуть больше воздуха.
@@ -32,6 +32,19 @@ NEAREST = "nearest"  # просто ближайший по ширине, в о�
 PREFER = (NARROWER, NEAREST)
 MIN_COMMON = 8  # меньше общих знаков — профиль по ширинам не сравнить
 PROFILE_MAX_SCORE = 0.08  # хуже этого — по профилю ничего не нашлось, идём к последней замене
+
+
+def family_keys(name: str, parsed: ParsedName) -> list[str]:
+    """Ключи семейства по имени шрифта, от длинного к короткому: имя до «-» целиком, затем без слов
+    начертания с конца по одному («Times New Roman Bold» → «Times New Roman»: «Roman» — тоже слово
+    начертания, но семейство с ним известно), затем семейство разбора имени."""
+    words = name.split("+", 1)[-1].split("-")[0].split(",")[0].split()
+    keys = [name_key(" ".join(words))]
+    while len(words) > 1 and is_style_word(words[-1]):
+        words.pop()
+        keys.append(name_key(" ".join(words)))
+    keys.append(parsed.key)
+    return list(dict.fromkeys(keys))
 
 
 def check_prefer(prefer: str) -> str:
@@ -117,13 +130,13 @@ class Matcher:
             weight, italic, width = profile.style()
         else:
             weight, italic, width = parsed.weight or 400, parsed.italic, parsed.width or 5
-        full_key = name_key(name.split("+", 1)[-1].split("-")[0].split(",")[0])
-        for key in dict.fromkeys((full_key, parsed.key)):
+        keys = family_keys(name, parsed)
+        for key in keys:
             faces = [face for face in self.by_family.get(key, []) if face.ok_for(script)]
             if faces:
                 face = best_style(faces, weight, italic, width, prefer)
                 return self._with_widths(Match(face, "installed"), profile, prefer)
-        for key in dict.fromkeys((full_key, parsed.key)):
+        for key in keys:
             entry = self.known_index.get(key)
             if entry is None:
                 continue
@@ -150,8 +163,7 @@ class Matcher:
         return Match(match.face, match.how, scale, spread, width_penalty(scale, prefer) + 2 * spread)
 
     def known_cls(self, name: str) -> str | None:
-        parsed = parse_name(name)
-        for key in (name_key(name.split("+", 1)[-1].split("-")[0]), parsed.key):
+        for key in family_keys(name, parse_name(name)):
             entry = self.known_index.get(key)
             if entry:
                 return entry["cls"]
