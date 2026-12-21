@@ -96,6 +96,7 @@ class FontMap:
                  deep: bool = False) -> None:
         self.pack = pack
         self.version = pack["version"]
+        self.fonts_dir = fonts
         self.paths, self.problems = locate_fonts(pack.get("files", []), fonts, deep)
         if self.problems:
             packages = sorted({problem.split("пакет ")[-1].rstrip(")")
@@ -292,7 +293,8 @@ class FontMap:
     # ---- проверка окружения ---------------------------------------------------------------------
     def check(self, deep: bool = False) -> list[str]:
         """Проблемы окружения: нет файлов, другие версии, fontconfig находит по имени не наш файл."""
-        problems = list(locate_fonts(self.pack.get("files", []), deep=deep)[1]) if deep else list(self.problems)
+        problems = (list(locate_fonts(self.pack.get("files", []), self.fonts_dir, deep=deep)[1]) if deep
+                    else list(self.problems))
         if shutil.which("fc-match"):
             reliable = {(face.family, face.bold, face.italic): face for face in self.faces
                         if any(stats.trusted for stats in face.scripts.values())}
